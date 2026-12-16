@@ -8,6 +8,8 @@ import { api, ApiError } from '../lib/api';
 import { selectCan, useProjectStore } from '../stores/projectStore';
 import { toast } from '../stores/toastStore';
 import { MarkdownEditor } from '../components/md/MarkdownEditor';
+import { FileBlock } from '../components/files/FileBlock';
+import { useProjectFiles } from '../lib/useProjectFiles';
 import styles from './DocsPage.module.scss';
 
 /** Маршруты: список (`index`), создание (`new`), просмотр/правка (`:docId`). */
@@ -143,6 +145,7 @@ function DocView(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const navigate = useNavigate();
+  const { files, pending: filesPending, upload, detach } = useProjectFiles(projectId, { documentId: docId });
 
   const load = async (): Promise<void> => {
     try {
@@ -251,6 +254,15 @@ function DocView(): React.JSX.Element {
           </ReactMarkdown>
         </div>
       )}
+
+      <FileBlock
+        files={files}
+        pending={filesPending}
+        canUpload={canEdit}
+        target={{ documentId: docId }}
+        onUpload={(list) => void upload(list)}
+        onDetach={(fileId) => void detach(fileId)}
+      />
     </article>
   );
 }

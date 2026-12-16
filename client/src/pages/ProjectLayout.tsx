@@ -59,7 +59,11 @@ export function ProjectLayout(): React.JSX.Element {
     <div className={styles.layout}>
       <header ref={headerRef} className={styles.projectHeader}>
         <div className={styles.projectIdentity}>
-          <span className={styles.projectLogo}>{current.project.prefix}</span>
+          {current.project.logoUrl ? (
+            <img className={styles.projectLogo} src={current.project.logoUrl} alt="Логотип проекта" />
+          ) : (
+            <span className={styles.projectLogo}>{current.project.prefix}</span>
+          )}
           <div>
             <h1>{current.project.name}</h1>
             <span>{current.project.prefix} · {current.role}</span>

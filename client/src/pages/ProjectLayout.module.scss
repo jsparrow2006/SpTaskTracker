@@ -52,6 +52,9 @@
   color: var(--accent);
   font-size: var(--text-xs);
   font-weight: 700;
+
+  // Загруженный логотип: картинка заполняет квадрат, префикс — только текст-заглушка.
+  object-fit: cover;
 }
 
 .tabs {

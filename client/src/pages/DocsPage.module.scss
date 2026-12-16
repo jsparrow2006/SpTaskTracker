@@ -277,5 +277,11 @@
       border: 1px solid var(--border);
       text-align: left;
     }
+
+    // Картинка не шире контейнера Markdown (и не выше — сохраняем пропорции).
+    img {
+      max-width: 100%;
+      height: auto;
+    }
   }
 }

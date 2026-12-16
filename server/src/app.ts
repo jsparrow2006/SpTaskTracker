@@ -36,7 +36,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<BuiltApp>
   });
 
   await app.register(cookie, {});
-  await app.register(multipart, { limits: { fileSize: config.uploads.maxBytes, files: 1 } });
+  await app.register(multipart, { limits: { fileSize: config.uploads.maxFileBytes, files: 1 } });
   await app.register(rateLimit, { global: false });
 
   const db = openDatabase(options.dbPath ?? config.db.path);

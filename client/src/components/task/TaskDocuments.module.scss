@@ -1,0 +1,207 @@
+@use '../../styles/mixins' as *;
+
+.section {
+  @include column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+
+  h3 {
+    font-size: var(--text-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+}
+
+.head {
+  @include row;
+  justify-content: space-between;
+  gap: var(--space-2);
+
+  h3 span {
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--text-faint);
+  }
+}
+
+.add {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-size: var(--text-md);
+  line-height: 1;
+
+  &:hover:not(:disabled) {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.picker {
+  @include column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--bg-elevated);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+.pickerTitle {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.pickerRow {
+  @include row;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-input);
+  }
+
+  input {
+    accent-color: var(--accent);
+  }
+}
+
+.pickerActions {
+  @include row;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+.pickerSubmit {
+  padding: var(--space-1) var(--space-3);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.pickerCancel {
+  padding: var(--space-1) var(--space-3);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.muted {
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.list {
+  @include column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    @include row;
+    gap: var(--space-2);
+  }
+}
+
+.docLink {
+  @include row;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    text-decoration: none;
+
+    .docTitle {
+      color: var(--accent);
+    }
+  }
+}
+
+.docTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docVersion {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.detach {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-md);
+
+  &:hover {
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+}
+
+.attachForm {
+  @include row;
+  gap: var(--space-2);
+
+  select {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-1) var(--space-2);
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: var(--text-sm);
+  }
+
+  button {
+    padding: var(--space-1) var(--space-3);
+    background: var(--accent);
+    border-radius: var(--radius-sm);
+    color: #fff;
+    font-size: var(--text-sm);
+    font-weight: 600;
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+}

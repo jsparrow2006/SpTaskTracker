@@ -47,29 +47,69 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     }
   }
 
-  if (!response.ok) {
-    const message =
-      typeof payload === 'object' && payload !== null && 'error' in payload
-        ? String((payload as { error: unknown }).error)
-        : `Ошибка ${response.status}`;
-    const code =
-      typeof payload === 'object' && payload !== null && 'code' in payload
-        ? String((payload as { code: unknown }).code)
-        : undefined;
-    const rawFields =
-      typeof payload === 'object' && payload !== null && 'fields' in payload
-        ? (payload as { fields: unknown }).fields
-        : undefined;
-    const fields: Record<string, string> = {};
-    if (typeof rawFields === 'object' && rawFields !== null && !Array.isArray(rawFields)) {
-      for (const [key, value] of Object.entries(rawFields as Record<string, unknown>)) {
-        if (typeof value === 'string') fields[key] = value;
-      }
-    }
-    throw new ApiError(response.status, message, code, fields);
-  }
-
+  if (!response.ok) throw await toApiError(response.status, payload);
   return payload as T;
+}
+
+/** Собрать `ApiError` из тела ответа (сообщение, code, fields по полям). */
+async function toApiError(status: number, payload: unknown): Promise<ApiError> {
+  const message =
+    typeof payload === 'object' && payload !== null && 'error' in payload
+      ? String((payload as { error: unknown }).error)
+      : `Ошибка ${status}`;
+  const code =
+    typeof payload === 'object' && payload !== null && 'code' in payload
+      ? String((payload as { code: unknown }).code)
+      : undefined;
+  const rawFields =
+    typeof payload === 'object' && payload !== null && 'fields' in payload
+      ? (payload as { fields: unknown }).fields
+      : undefined;
+  const fields: Record<string, string> = {};
+  if (typeof rawFields === 'object' && rawFields !== null && !Array.isArray(rawFields)) {
+    for (const [key, value] of Object.entries(rawFields as Record<string, unknown>)) {
+      if (typeof value === 'string') fields[key] = value;
+    }
+  }
+  return new ApiError(status, message, code, fields);
+}
+
+export interface UploadedFile {
+  id: string;
+  url: string;
+  filename: string;
+  mime: string;
+  size: number;
+}
+
+/** Куда привязать файл при загрузке: к блоку «Файлы» задачи или документа. */
+export interface UploadTarget {
+  taskId?: string;
+  documentId?: string;
+}
+
+/** Загрузить вложение проекта (multipart, поле `file`), опционально привязать. */
+export async function uploadFile(projectId: string, file: File, target?: UploadTarget): Promise<UploadedFile> {
+  const params = new URLSearchParams();
+  if (target?.taskId) params.set('taskId', target.taskId);
+  if (target?.documentId) params.set('documentId', target.documentId);
+  const query = params.size > 0 ? `?${params.toString()}` : '';
+  const form = new FormData();
+  form.append('file', file);
+  const response = await fetch(`/api/projects/${projectId}/files${query}`, {
+    method: 'POST',
+    credentials: 'include',
+    body: form,
+  });
+  const text = await response.text();
+  let payload: unknown;
+  try {
+    payload = JSON.parse(text) as unknown;
+  } catch {
+    payload = undefined;
+  }
+  if (!response.ok) throw await toApiError(response.status, payload);
+  return (payload as { file: UploadedFile }).file;
 }
 
 export const api = {

@@ -41,6 +41,19 @@
   }
 }
 
+.divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--space-1);
+  background: var(--border-strong);
+}
+
+.uploading {
+  align-self: center;
+  color: var(--accent);
+  font-size: var(--text-xs);
+}
+
 .modes {
   @include row;
   gap: var(--space-1);
@@ -143,6 +156,12 @@ textarea {
       padding-left: var(--space-3);
       border-left: 3px solid var(--border-strong);
       color: var(--text-muted);
+    }
+
+    // Картинка не шире контейнера Markdown (и не выше — сохраняем пропорции).
+    img {
+      max-width: 100%;
+      height: auto;
     }
   }
 }

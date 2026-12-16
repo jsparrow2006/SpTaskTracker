@@ -1,8 +1,11 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type DragEvent, type KeyboardEvent, type ClipboardEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeSanitize from 'rehype-sanitize';
 import { MD_ACTIONS, applyMdAction, type MdActionName } from '../../lib/md';
+import { ApiError, uploadFile } from '../../lib/api';
+import { useProjectStore } from '../../stores/projectStore';
+import { toast } from '../../stores/toastStore';
 import styles from './MarkdownEditor.module.scss';
 
 interface MarkdownEditorProps {
@@ -26,10 +29,14 @@ const TOOLBAR: Array<{ name: MdActionName; label: string; title: string }> = [
   { name: 'link', label: '🔗', title: 'Ссылка' },
 ];
 
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/');
+}
+
 /**
- * Markdown-редактор с панелью форматирования и переключателем
- * «Редактировать / Превью». Используется в задачах и документах,
- * чтобы редактор выглядел одинаково везде.
+ * Markdown-редактор с панелью форматирования, переключателем
+ * «Редактировать / Превью» и загрузкой вложений: картинки и файлы можно
+ * вставить кнопкой, из буфера обмена (Ctrl+V) или перетащить на редактор.
  */
 export function MarkdownEditor({
   value,
@@ -39,7 +46,14 @@ export function MarkdownEditor({
   autoFocus = false,
 }: MarkdownEditorProps): React.JSX.Element {
   const [preview, setPreview] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const projectId = useProjectStore((state) => state.current?.project.id) ?? '';
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  // Актуальное значение для последовательной вставки нескольких файлов.
+  const valueRef = useRef(value);
+  valueRef.current = value;
 
   /** Панель форматирования: применяет действие к выделению textarea. */
   const runAction = (name: MdActionName): void => {
@@ -66,6 +80,66 @@ export function MarkdownEditor({
     }
   };
 
+  /**
+   * Загрузить файлы и вставить ссылки: картинки — `![имя](url)`,
+   * прочие файлы — `[имя](url)`. Вставка идёт в позицию каретки
+   * (для нескольких файлов — последовательно, друг за другом).
+   */
+  const handleFiles = async (files: Iterable<File>): Promise<void> => {
+    if (!projectId) {
+      toast.error('Проект не загружен');
+      return;
+    }
+    const list = [...files];
+    if (list.length === 0) return;
+
+    setUploading(true);
+    const el = textareaRef.current;
+    let caret = el && document.activeElement === el ? el.selectionStart : valueRef.current.length;
+    let text = valueRef.current;
+
+    for (const file of list) {
+      try {
+        const uploaded = await uploadFile(projectId, file);
+        const markdown = isImageFile(file)
+          ? `![${uploaded.filename}](${uploaded.url})`
+          : `[${uploaded.filename}](${uploaded.url})`;
+        text = `${text.slice(0, caret)}${markdown}${text.slice(caret)}`;
+        caret += markdown.length;
+        onChange(text);
+        valueRef.current = text;
+      } catch (err) {
+        toast.error(err instanceof ApiError ? err.message : `Не удалось загрузить ${file.name}`);
+      }
+    }
+
+    setUploading(false);
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  };
+
+  const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>): void => {
+    const files = event.clipboardData?.files;
+    if (files && files.length > 0) {
+      event.preventDefault();
+      void handleFiles(files);
+    }
+  };
+
+  const onDrop = (event: DragEvent<HTMLTextAreaElement>): void => {
+    const files = event.dataTransfer?.files;
+    if (files && files.length > 0) {
+      event.preventDefault();
+      void handleFiles(files);
+    }
+  };
+
+  const pickImage = (): void => imageInputRef.current?.click();
+  const pickFile = (): void => fileInputRef.current?.click();
+
   return (
     <div className={styles.editor}>
       <div className={styles.bar}>
@@ -81,8 +155,16 @@ export function MarkdownEditor({
               {button.label}
             </button>
           ))}
+          <span className={styles.divider} aria-hidden="true" />
+          <button type="button" title="Вставить картинку (или перетащить / Ctrl+V)" disabled={uploading} onClick={pickImage}>
+            🖼
+          </button>
+          <button type="button" title="Вставить файл (или перетащить / Ctrl+V)" disabled={uploading} onClick={pickFile}>
+            📎
+          </button>
         </div>
         <div className={styles.modes}>
+          {uploading ? <span className={styles.uploading}>Загрузка…</span> : null}
           <button
             type="button"
             className={!preview ? styles.modeActive : undefined}
@@ -102,6 +184,28 @@ export function MarkdownEditor({
         </div>
       </div>
 
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+        multiple
+        hidden
+        onChange={(event) => {
+          if (event.target.files) void handleFiles(event.target.files);
+          event.target.value = '';
+        }}
+      />
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        hidden
+        onChange={(event) => {
+          if (event.target.files) void handleFiles(event.target.files);
+          event.target.value = '';
+        }}
+      />
+
       {preview ? (
         <div className={styles.preview}>
           <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
@@ -114,6 +218,8 @@ export function MarkdownEditor({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
+          onDrop={onDrop}
           rows={rows}
           placeholder={placeholder}
           autoFocus={autoFocus}

@@ -127,6 +127,20 @@ export const attachDocumentSchema = z.object({
   documentId: z.string().uuid(),
 });
 
+export const commentBodySchema = z
+  .string()
+  .trim()
+  .min(1, 'Комментарий не может быть пустым')
+  .max(20_000, 'Комментарий длиннее 20 000 символов');
+
+export const commentCreateSchema = z.object({
+  bodyMd: commentBodySchema,
+});
+
+export const commentPatchSchema = z.object({
+  bodyMd: commentBodySchema,
+});
+
 export const documentCreateSchema = z.object({
   title: documentTitleSchema,
   contentMd: documentContentSchema.optional(),

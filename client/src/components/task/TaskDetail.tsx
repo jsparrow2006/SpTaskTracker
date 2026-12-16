@@ -10,6 +10,12 @@ import { useAuthStore } from '../../stores/authStore';
 import { toast } from '../../stores/toastStore';
 import { MarkdownEditor } from '../md/MarkdownEditor';
 import { AssigneeField } from './AssigneeField';
+import { TaskDocuments } from './TaskDocuments';
+import { TaskComments } from './TaskComments';
+import { SubtaskCreate } from './SubtaskCreate';
+import { ImageGallery } from '../files/ImageGallery';
+import { FileBlock } from '../files/FileBlock';
+import { useProjectFiles } from '../../lib/useProjectFiles';
 import styles from './TaskDetail.module.scss';
 
 interface TaskDetailProps {
@@ -38,7 +44,9 @@ export function TaskDetail({
   const tasks = useProjectStore((state) => state.tasks);
   const loadTasks = useProjectStore((state) => state.loadTasks);
   const canEdit = useProjectStore(selectCan('task.edit'));
+  const canAttach = useProjectStore(selectCan('doc.attach'));
   const currentUser = useAuthStore((state) => state.user);
+  const isModerator = current?.role === 'owner' || current?.role === 'admin';
 
   const [task, setTask] = useState<TaskDto | null>(null);
   const [editing, setEditing] = useState(false);
@@ -48,10 +56,12 @@ export function TaskDetail({
   const [typeId, setTypeId] = useState('');
   const [versionId, setVersionId] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
-  const [subtaskTitle, setSubtaskTitle] = useState('');
+  const [creatingSubtask, setCreatingSubtask] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const projectId = current?.project.id ?? '';
+
+  const { files, pending: filesPending, upload, detach } = useProjectFiles(projectId, { taskId });
 
   const subtasks = tasks.filter((item) => item.parentId === taskId);
 
@@ -74,6 +84,7 @@ export function TaskDetail({
   useEffect(() => {
     setEditing(false);
     setTask(null);
+    setCreatingSubtask(false);
     void load();
     // Дровер загружается при открытии задачи; realtime в MVP нет.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -98,27 +109,6 @@ export function TaskDetail({
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось сохранить задачу');
-    } finally {
-      setPending(false);
-    }
-  };
-
-  const addSubtask = async (): Promise<void> => {
-    if (!task || !subtaskTitle.trim()) return;
-    setPending(true);
-    setError(null);
-    try {
-      await api.post(`/api/projects/${projectId}/tasks`, {
-        title: subtaskTitle.trim(),
-        parentId: task.id,
-        statusId: task.statusId,
-        versionId: task.versionId,
-      });
-      setSubtaskTitle('');
-      await loadTasks(projectId);
-      await load();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Не удалось создать сабтаску');
     } finally {
       setPending(false);
     }
@@ -150,10 +140,11 @@ export function TaskDetail({
 
       {error ? <p className={styles.error}>{error}</p> : null}
 
-      {!task ? (
-        <div className={styles.body}>Загрузка…</div>
-      ) : editing ? (
-        <div className={styles.body}>
+      <div className={styles.body}>
+        {!task ? (
+          <>Загрузка…</>
+        ) : editing ? (
+          <>
           <label>
             Название
             <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} />
@@ -205,9 +196,9 @@ export function TaskDetail({
               Отмена
             </button>
           </div>
-        </div>
-      ) : (
-        <div className={styles.body}>
+        </>
+        ) : (
+          <>
           <h2 className={styles.title}>{task.title}</h2>
 
           <div className={styles.chips}>
@@ -237,12 +228,56 @@ export function TaskDetail({
               <p className={styles.muted}>Описание отсутствует.</p>
             )}
           </section>
+        </>
+        )}
+
+        {/* Общие секции — видны и в просмотре, и в форме редактирования. */}
+        {task && (
+          <>
+          {/* Превью всех картинок задачи (из описания и блока «Файлы»). */}
+          <ImageGallery images={files.filter((file) => file.mime.startsWith('image/'))} />
+
+          {/* Картинки не дублируем в списке — их показывает галерея выше. */}
+          <FileBlock
+            files={files}
+            pending={filesPending}
+            canUpload={canEdit}
+            target={{ taskId }}
+            hideImages
+            onUpload={(list) => void upload(list)}
+            onDetach={(fileId) => void detach(fileId)}
+          />
 
           <section className={styles.section}>
-            <h3>
-              Сабтаски
-              {task.subtaskCount > 0 ? <span className={styles.muted}> · {task.doneSubtaskCount}/{task.subtaskCount}</span> : null}
-            </h3>
+            <div className={styles.sectionHead}>
+              <h3>
+                Сабтаски
+                {task.subtaskCount > 0 ? <span className={styles.muted}> · {task.doneSubtaskCount}/{task.subtaskCount}</span> : null}
+              </h3>
+              {canEdit ? (
+                <button
+                  type="button"
+                  className={styles.sectionAdd}
+                  title="Добавить сабтаску"
+                  aria-label="Добавить сабтаску"
+                  aria-expanded={creatingSubtask}
+                  onClick={() => setCreatingSubtask((open) => !open)}
+                >
+                  +
+                </button>
+              ) : null}
+            </div>
+            {creatingSubtask ? (
+              <SubtaskCreate
+                parent={task}
+                projectId={projectId}
+                onCreated={async () => {
+                  await loadTasks(projectId);
+                  await load();
+                }}
+                onCancel={() => setCreatingSubtask(false)}
+              />
+            ) : null}
             {subtasks.length > 0 ? (
               <ul className={styles.subtaskList}>
                 {subtasks.map((subtask) => (
@@ -258,26 +293,25 @@ export function TaskDetail({
             ) : (
               <p className={styles.muted}>Сабтасок нет.</p>
             )}
-            {canEdit ? (
-              <div className={styles.subtaskAdd}>
-                <input
-                  value={subtaskTitle}
-                  onChange={(event) => setSubtaskTitle(event.target.value)}
-                  placeholder="Новая сабтаска"
-                  maxLength={200}
-                />
-                <button type="button" disabled={pending || !subtaskTitle.trim()} onClick={() => void addSubtask()}>
-                  Добавить
-                </button>
-              </div>
-            ) : null}
           </section>
 
-          <p className={styles.meta}>
-            Обновлено {new Date(task.updatedAt).toLocaleString('ru-RU')}
-          </p>
-        </div>
-      )}
+          <TaskDocuments projectId={projectId} taskId={taskId} canAttach={canEdit && canAttach} />
+
+          <TaskComments
+            projectId={projectId}
+            taskId={taskId}
+            canComment={canEdit}
+            isModerator={isModerator}
+          />
+
+          {!editing ? (
+            <p className={styles.meta}>
+              Обновлено {new Date(task.updatedAt).toLocaleString('ru-RU')}
+            </p>
+          ) : null}
+          </>
+        )}
+      </div>
     </aside>
   );
 }

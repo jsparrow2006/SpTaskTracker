@@ -231,3 +231,345 @@ describe('project API', () => {
     expect(repeat.statusCode).toBe(410);
   });
 });
+
+describe('task comments API', () => {
+  let ctx: Ctx;
+  let taskId: string;
+
+  beforeEach(async () => {
+    const built = await buildApp({ dbPath: ':memory:' });
+    const app = built.app;
+    const owner = await createSession(app, built, 'owner@example.com', 'owner');
+    const project = await app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      cookies: { sptt_sid: owner.cookie },
+      payload: { name: 'Tracker', prefix: 'spt' },
+    });
+    if (project.statusCode !== 201) throw new Error(project.body);
+    ctx = { built, app, cookies: { sptt_sid: owner.cookie }, userId: owner.userId, projectId: project.json().project.id };
+
+    const task = await app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/tasks`,
+      cookies: ctx.cookies,
+      payload: { title: 'Комментируемая' },
+    });
+    taskId = task.json().task.id;
+  });
+
+  afterEach(async () => {
+    await ctx.app.close();
+    ctx.built.db.close();
+  });
+
+  it('creates, lists, edits and deletes comments', async () => {
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/comments`,
+      cookies: ctx.cookies,
+      payload: { bodyMd: 'Первый комментарий **важный**' },
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    expect(created.json().comment.authorUsername).toBe('owner');
+    const commentId = created.json().comment.id;
+
+    const empty = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/comments`,
+      cookies: ctx.cookies,
+      payload: { bodyMd: '   ' },
+    });
+    expect(empty.statusCode).toBe(400);
+    expect(empty.json().fields.bodyMd).toBeTruthy();
+
+    const list = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/comments`,
+      cookies: ctx.cookies,
+    });
+    expect(list.json().comments).toHaveLength(1);
+
+    const patched = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/comments/${commentId}`,
+      cookies: ctx.cookies,
+      payload: { bodyMd: 'Исправленный' },
+    });
+    expect(patched.statusCode).toBe(200);
+    expect(patched.json().comment.bodyMd).toBe('Исправленный');
+    expect(patched.json().comment.updatedAt).toBeGreaterThanOrEqual(patched.json().comment.createdAt);
+
+    const removed = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/comments/${commentId}`,
+      cookies: ctx.cookies,
+    });
+    expect(removed.statusCode).toBe(204);
+
+    const after = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/comments`,
+      cookies: ctx.cookies,
+    });
+    expect(after.json().comments).toHaveLength(0);
+  });
+
+  it('forbids viewers from commenting and others from editing foreign comments', async () => {
+    const viewer = await createSession(ctx.app, ctx.built, 'viewer@example.com', 'viewer');
+    await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/members`,
+      cookies: ctx.cookies,
+      payload: { login: 'viewer@example.com', role: 'viewer' },
+    });
+
+    const denied = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/comments`,
+      cookies: { sptt_sid: viewer.cookie },
+      payload: { bodyMd: 'Я viewer' },
+    });
+    expect(denied.statusCode).toBe(403);
+
+    // Viewer читать может.
+    const readable = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/comments`,
+      cookies: { sptt_sid: viewer.cookie },
+    });
+    expect(readable.statusCode).toBe(200);
+
+    // Чужой member не может править комментарий owner'а.
+    const member = await createSession(ctx.app, ctx.built, 'member@example.com', 'member');
+    await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/members`,
+      cookies: ctx.cookies,
+      payload: { login: 'member@example.com', role: 'member' },
+    });
+    const own = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/comments`,
+      cookies: ctx.cookies,
+      payload: { bodyMd: 'Комментарий владельца' },
+    });
+    const foreignEdit = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/comments/${own.json().comment.id}`,
+      cookies: { sptt_sid: member.cookie },
+      payload: { bodyMd: 'Взломано' },
+    });
+    expect(foreignEdit.statusCode).toBe(403);
+  });
+});
+
+describe('project files API', () => {
+  let ctx: Ctx;
+
+  beforeEach(async () => {
+    const built = await buildApp({ dbPath: ':memory:' });
+    const app = built.app;
+    const owner = await createSession(app, built, 'owner@example.com', 'owner');
+    const project = await app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      cookies: { sptt_sid: owner.cookie },
+      payload: { name: 'Tracker', prefix: 'spt' },
+    });
+    if (project.statusCode !== 201) throw new Error(project.body);
+    ctx = { built, app, cookies: { sptt_sid: owner.cookie }, userId: owner.userId, projectId: project.json().project.id };
+  });
+
+  afterEach(async () => {
+    await ctx.app.close();
+    ctx.built.db.close();
+  });
+
+  function multipart(filename: string, content: Buffer): { payload: Buffer; headers: Record<string, string> } {
+    const boundary = '----sptttestboundary';
+    const payload = Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: application/octet-stream\r\n\r\n`,
+      ),
+      content,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    return { payload, headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } };
+  }
+
+  it('uploads an image and serves it back inline', async () => {
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('fake-png-body')]);
+    const form = multipart('pic.png', png);
+    const uploaded = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/files`,
+      cookies: ctx.cookies,
+      headers: form.headers,
+      payload: form.payload,
+    });
+    expect(uploaded.statusCode, uploaded.body).toBe(201);
+    const file = uploaded.json().file;
+    expect(file.filename).toBe('pic.png');
+    expect(file.mime).toBe('image/png');
+    expect(file.url).toContain(`/files/${file.id}`);
+
+    const fetched = await ctx.app.inject({ method: 'GET', url: file.url, cookies: ctx.cookies });
+    expect(fetched.statusCode).toBe(200);
+    expect(fetched.headers['content-type']).toBe('image/png');
+    expect(fetched.headers['content-disposition']).toContain('inline');
+    expect(fetched.rawPayload.equals(png)).toBe(true);
+  });
+
+  it('rejects unsupported extensions and requires task.edit for upload', async () => {
+    const form = multipart('evil.exe', Buffer.from('MZ...'));
+    const denied = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/files`,
+      cookies: ctx.cookies,
+      headers: form.headers,
+      payload: form.payload,
+    });
+    expect(denied.statusCode).toBe(400);
+    expect(denied.json().error).toContain('не поддерживается');
+
+    const viewer = await createSession(ctx.app, ctx.built, 'viewer@example.com', 'viewer');
+    await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/members`,
+      cookies: ctx.cookies,
+      payload: { login: 'viewer@example.com', role: 'viewer' },
+    });
+    const goodForm = multipart('ok.txt', Buffer.from('text'));
+    const forbidden = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/files`,
+      cookies: { sptt_sid: viewer.cookie },
+      headers: goodForm.headers,
+      payload: goodForm.payload,
+    });
+    expect(forbidden.statusCode).toBe(403);
+  });
+
+  it('lists task files from attachment and markdown mention, detaches only attachment', async () => {
+    const task = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/tasks`,
+      cookies: ctx.cookies,
+      payload: { title: 'С файлами' },
+    });
+    const taskId = task.json().task.id;
+
+    // Явная привязка при загрузке.
+    const form = multipart('spec.pdf', Buffer.from('%PDF-fake'));
+    const attached = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/files?taskId=${taskId}`,
+      cookies: ctx.cookies,
+      headers: form.headers,
+      payload: form.payload,
+    });
+    expect(attached.statusCode, attached.body).toBe(201);
+    expect(attached.json().file.attached).toBe(true);
+    const attachedId = attached.json().file.id;
+
+    // Файл, лишь упомянутый в описании.
+    const mentionedForm = multipart('shot.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]));
+    const mentioned = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/files`,
+      cookies: ctx.cookies,
+      headers: mentionedForm.headers,
+      payload: mentionedForm.payload,
+    });
+    const mentionedId = mentioned.json().file.id;
+    await ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}`,
+      cookies: ctx.cookies,
+      payload: { descriptionMd: `См. ![скрин](${mentioned.json().file.url})` },
+    });
+
+    const list = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/files`,
+      cookies: ctx.cookies,
+    });
+    expect(list.statusCode).toBe(200);
+    const files = list.json().files;
+    expect(files).toHaveLength(2);
+    expect(files.find((f: { id: string }) => f.id === attachedId).attached).toBe(true);
+    expect(files.find((f: { id: string }) => f.id === mentionedId).attached).toBe(false);
+
+    // Открепление убирает только явную привязку; упоминание в тексте остаётся.
+    const detach = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/files/${attachedId}`,
+      cookies: ctx.cookies,
+    });
+    expect(detach.statusCode).toBe(204);
+
+    const after = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/tasks/${taskId}/files`,
+      cookies: ctx.cookies,
+    });
+    const afterFiles = after.json().files;
+    expect(afterFiles.map((f: { id: string }) => f.id)).toEqual([mentionedId]);
+  });
+
+  it('lists document files and detaches them', async () => {
+    const doc = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/documents`,
+      cookies: ctx.cookies,
+      payload: { title: 'С файлами', contentMd: '' },
+    });
+    const documentId = doc.json().document.id;
+
+    const form = multipart('note.txt', Buffer.from('note'));
+    const uploaded = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/files?documentId=${documentId}`,
+      cookies: ctx.cookies,
+      headers: form.headers,
+      payload: form.payload,
+    });
+    expect(uploaded.statusCode, uploaded.body).toBe(201);
+    const fileId = uploaded.json().file.id;
+
+    const list = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/documents/${documentId}/files`,
+      cookies: ctx.cookies,
+    });
+    expect(list.json().files).toHaveLength(1);
+    expect(list.json().files[0].attached).toBe(true);
+
+    const detach = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/api/projects/${ctx.projectId}/documents/${documentId}/files/${fileId}`,
+      cookies: ctx.cookies,
+    });
+    expect(detach.statusCode).toBe(204);
+
+    const after = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/documents/${documentId}/files`,
+      cookies: ctx.cookies,
+    });
+    expect(after.json().files).toHaveLength(0);
+  });
+
+  it('rejects attachment to a foreign or missing task', async () => {
+    const form = multipart('x.txt', Buffer.from('x'));
+    const missing = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/files?taskId=00000000-0000-4000-8000-000000000000`,
+      cookies: ctx.cookies,
+      headers: form.headers,
+      payload: form.payload,
+    });
+    expect(missing.statusCode).toBe(404);
+  });
+});

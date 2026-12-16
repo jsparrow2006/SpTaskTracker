@@ -109,3 +109,16 @@ export interface DocumentListItemDto {
   createdAt: number;
   updatedAt: number;
 }
+
+/** Файл-вложение проекта: привязан к задаче/документу или упомянут в их Markdown. */
+export interface ProjectFileDto {
+  id: string;
+  url: string;
+  filename: string;
+  mime: string;
+  size: number;
+  createdAt: number;
+  uploadedBy: string;
+  /** true — файл явно прикреплён через блок «Файлы» (можно открепить). */
+  attached: boolean;
+}
