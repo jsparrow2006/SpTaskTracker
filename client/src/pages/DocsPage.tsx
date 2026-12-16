@@ -229,6 +229,15 @@ function DocView(): React.JSX.Element {
 
       {error ? <p className={styles.error}>{error}</p> : null}
 
+        <FileBlock
+            files={files}
+            pending={filesPending}
+            canUpload={canEdit}
+            target={{ documentId: docId }}
+            onUpload={(list) => void upload(list)}
+            onDetach={(fileId) => void detach(fileId)}
+        />
+
       {editing ? (
         <div className={styles.editor}>
           <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} />
@@ -254,15 +263,6 @@ function DocView(): React.JSX.Element {
           </ReactMarkdown>
         </div>
       )}
-
-      <FileBlock
-        files={files}
-        pending={filesPending}
-        canUpload={canEdit}
-        target={{ documentId: docId }}
-        onUpload={(list) => void upload(list)}
-        onDetach={(fileId) => void detach(fileId)}
-      />
     </article>
   );
 }

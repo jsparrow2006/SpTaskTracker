@@ -4,7 +4,8 @@ import { canAssignRole, canRemoveMember, isCapability } from '@sptt/shared';
 import { config } from '../config/index.js';
 import type { Repositories } from '../server/context.js';
 import { requireProjectAccess, requireCapability, type ProjectAccess } from '../access/projectAccess.js';
-import { conflict, badRequest, notFound, ApiError } from './errors.js';
+import { canAdministerApp } from '../access/appAccess.js';
+import { conflict, badRequest, forbidden, notFound, ApiError } from './errors.js';
 import {
   projectCreateSchema,
   projectPatchSchema,
@@ -30,6 +31,9 @@ export function registerProjectRoutes(app: FastifyInstance, repos: Repositories)
 
   app.post('/api/projects', { preHandler: app.authenticate }, async (request, reply) => {
     const userId = (request as AppRequest).userId!;
+    // Создавать проекты — как и управлять общими настройками: первый
+    // пользователь или админ/владелец хотя бы одного проекта.
+    if (!canAdministerApp(repos, userId)) throw forbidden('Недостаточно прав для создания проектов');
     const parsed = projectCreateSchema.safeParse(request.body ?? {});
     if (!parsed.success) return reply.code(400).send(validationPayload(parsed.error));
 

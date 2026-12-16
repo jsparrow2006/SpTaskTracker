@@ -1,27 +1,49 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ProjectDto } from '@sptt/shared';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, putProjectLogo } from '../lib/api';
 import { useProjectStore } from '../stores/projectStore';
 import { toast } from '../stores/toastStore';
+import { ProjectForm, type ProjectFormValues } from '../components/project/ProjectForm';
 import styles from './ProjectsPage.module.scss';
 
+/**
+ * Список проектов. Форма создания — общая с настройками проекта (`ProjectForm`),
+ * открывается кнопкой «Добавить проект» и доступна первому пользователю или
+ * админу/владельцу хотя бы одного проекта. Логотип можно загрузить сразу.
+ */
 export function ProjectsPage({ projects }: { projects: ProjectDto[] }): React.JSX.Element {
   const loadProjects = useProjectStore((state) => state.loadProjects);
-  const [name, setName] = useState('');
-  const [prefix, setPrefix] = useState('');
+  const [canCreateProject, setCanCreateProject] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleCreate = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
+  useEffect(() => {
+    api
+      .get<{ canCreateProject: boolean }>('/api/settings')
+      .then((payload) => setCanCreateProject(payload.canCreateProject))
+      .catch(() => setCanCreateProject(false));
+  }, []);
+
+  const handleCreate = async (values: ProjectFormValues): Promise<void> => {
     setError(null);
     setPending(true);
     try {
-      await api.post('/api/projects', { name, prefix });
-      setName('');
-      setPrefix('');
+      const payload = await api.post<{ project: ProjectDto }>('/api/projects', {
+        name: values.name,
+        prefix: values.prefix,
+      });
+      // Логотип — сразу после создания; ошибка логотипа не отменяет создание.
+      if (values.logoFile) {
+        try {
+          await putProjectLogo(payload.project.id, values.logoFile);
+        } catch (err) {
+          toast.error(err instanceof ApiError ? err.message : 'Не удалось загрузить логотип');
+        }
+      }
       toast.success('Проект создан');
+      setCreating(false);
       await loadProjects();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось создать проект');
@@ -33,14 +55,34 @@ export function ProjectsPage({ projects }: { projects: ProjectDto[] }): React.JS
   return (
     <main className={styles.page}>
       <section className={styles.panel}>
-        <h1>Проекты</h1>
-        <p className={styles.hint}>Создайте проект или выберите существующий.</p>
-        <form className={styles.create} onSubmit={(event) => void handleCreate(event)}>
-          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Название проекта" required maxLength={100} />
-          <input value={prefix} onChange={(event) => setPrefix(event.target.value.toUpperCase())} placeholder="Префикс, например SPT" required maxLength={10} />
-          <button type="submit" disabled={pending}>{pending ? 'Создание…' : 'Создать'}</button>
-        </form>
-        {error ? <p className={styles.error}>{error}</p> : null}
+        <div className={styles.panelHead}>
+          <div>
+            <h1>Проекты</h1>
+            <p className={styles.hint}>Выберите существующий проект или создайте новый.</p>
+          </div>
+          {canCreateProject && !creating ? (
+            <button type="button" className={styles.add} onClick={() => setCreating(true)}>
+              ＋ Добавить проект
+            </button>
+          ) : null}
+        </div>
+
+        {creating ? (
+          <div className={styles.createForm}>
+            <ProjectForm
+              submitLabel="Создать проект"
+              pendingLabel="Создание…"
+              note="Префикс участвует в ключах задач проекта, например SPT-7. Форматы логотипа: PNG, JPEG, WebP, SVG (до 2 МБ)."
+              pending={pending}
+              error={error}
+              onSubmit={handleCreate}
+              onCancel={() => {
+                setCreating(false);
+                setError(null);
+              }}
+            />
+          </div>
+        ) : null}
       </section>
 
       <section className={styles.list}>
@@ -49,7 +91,11 @@ export function ProjectsPage({ projects }: { projects: ProjectDto[] }): React.JS
         ) : (
           projects.map((project) => (
             <Link key={project.id} className={styles.card} to={`/projects/${project.id}`}>
-              <span className={styles.logo}>{project.prefix}</span>
+              {project.logoUrl ? (
+                <img className={styles.logo} src={project.logoUrl} alt="" />
+              ) : (
+                <span className={styles.logo}>{project.prefix}</span>
+              )}
               <span className={styles.cardBody}>
                 <strong>{project.name}</strong>
                 <span>{project.prefix} · {project.taskCount} задач · {project.memberCount} участников</span>

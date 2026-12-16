@@ -143,20 +143,44 @@ describe('app settings API', () => {
     });
     expect(denied.statusCode).toBe(403);
 
-    // Владелец проекта получает право управления инвайтами.
-    const project = await ctx.app.inject({
+    // И создавать проекты тоже не может.
+    const deniedCreate = await ctx.app.inject({
       method: 'POST',
       url: '/api/projects',
       cookies: { sptt_sid: member.cookie },
       payload: { name: 'Own', prefix: 'OWN' },
     });
-    expect(project.statusCode).toBe(201);
+    expect(deniedCreate.statusCode).toBe(403);
+
+    // Первый пользователь делает его админом проекта — права появляются.
+    const project = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      cookies: ctx.cookies,
+      payload: { name: 'Team', prefix: 'TM' },
+    });
+    const addMember = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.json().project.id}/members`,
+      cookies: ctx.cookies,
+      payload: { login: 'member@example.com', role: 'admin' },
+    });
+    expect(addMember.statusCode, addMember.body).toBe(201);
+
     const allowed = await ctx.app.inject({
       method: 'GET',
       url: '/api/settings/invitations',
       cookies: { sptt_sid: member.cookie },
     });
     expect(allowed.statusCode).toBe(200);
+
+    const allowedCreate = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      cookies: { sptt_sid: member.cookie },
+      payload: { name: 'Own', prefix: 'OWN' },
+    });
+    expect(allowedCreate.statusCode).toBe(201);
   });
 
   it('manages MCP tokens: create shows value once, revoke cuts access', async () => {

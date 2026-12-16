@@ -45,7 +45,7 @@
   white-space: nowrap;
 }
 
-// Название выбранного проекта рядом с брендом.
+// Название выбранного проекта рядом с брендом — ссылка на доску проекта.
 .projectName {
   @include truncate;
   min-width: 0;
@@ -54,4 +54,9 @@
   border-left: 1px solid var(--border);
   color: var(--text-muted);
   font-size: var(--text-sm);
+
+  &:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
 }

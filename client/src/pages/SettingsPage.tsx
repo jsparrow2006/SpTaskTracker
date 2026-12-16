@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { useState } from 'react';
+import { Route, Routes } from 'react-router-dom';
 import type { Capability, MemberDto, VersionDto } from '@sptt/shared';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, putProjectLogo } from '../lib/api';
 import { useProjectStore } from '../stores/projectStore';
 import { toast } from '../stores/toastStore';
+import { SettingsShell } from '../components/settings/SettingsShell';
+import { ProjectForm } from '../components/project/ProjectForm';
 import styles from './SettingsPage.module.scss';
 
 export function SettingsPage(): React.JSX.Element {
@@ -13,46 +15,43 @@ export function SettingsPage(): React.JSX.Element {
   const section = (name: string): string => `/projects/${projectId}/settings/${name}`;
 
   return (
-    <div className={styles.page}>
-      <aside className={styles.nav}>
-        <NavLink end to={section('general')} className={({ isActive }) => (isActive ? styles.active : undefined)}>Общие</NavLink>
-        <NavLink end to={section('statuses')} className={({ isActive }) => (isActive ? styles.active : undefined)}>Колонки</NavLink>
-        <NavLink end to={section('types')} className={({ isActive }) => (isActive ? styles.active : undefined)}>Типы</NavLink>
-        <NavLink end to={section('versions')} className={({ isActive }) => (isActive ? styles.active : undefined)}>Версии</NavLink>
-        <NavLink end to={section('members')} className={({ isActive }) => (isActive ? styles.active : undefined)}>Участники</NavLink>
-      </aside>
-      <div className={styles.content}>
-        <Routes>
-          <Route path="general" element={<GeneralSection />} />
-          <Route path="statuses" element={<StatusesSection />} />
-          <Route path="types" element={<TypesSection />} />
-          <Route path="versions" element={<VersionsSection />} />
-          <Route path="members" element={<MembersSection />} />
-          <Route path="*" element={<GeneralSection />} />
-        </Routes>
-      </div>
-    </div>
+    <SettingsShell
+      nav={[
+        { to: section('general'), label: 'Общие', end: true },
+        { to: section('statuses'), label: 'Колонки', end: true },
+        { to: section('types'), label: 'Типы', end: true },
+        { to: section('versions'), label: 'Версии', end: true },
+        { to: section('members'), label: 'Участники', end: true },
+      ]}
+    >
+      <Routes>
+        <Route path="general" element={<GeneralSection />} />
+        <Route path="statuses" element={<StatusesSection />} />
+        <Route path="types" element={<TypesSection />} />
+        <Route path="versions" element={<VersionsSection />} />
+        <Route path="members" element={<MembersSection />} />
+        <Route path="*" element={<GeneralSection />} />
+      </Routes>
+    </SettingsShell>
   );
 }
 
 function GeneralSection(): React.JSX.Element {
   const current = useProjectStore((state) => state.current);
   const loadProject = useProjectStore((state) => state.loadProject);
-  const [name, setName] = useState(current?.project.name ?? '');
-  const [prefix, setPrefix] = useState(current?.project.prefix ?? '');
   const [pending, setPending] = useState(false);
-  const [logoBusy, setLogoBusy] = useState(false);
   const projectId = current?.project.id ?? '';
 
-  useEffect(() => {
-    setName(current?.project.name ?? '');
-    setPrefix(current?.project.prefix ?? '');
-  }, [current?.project.id, current?.project.name, current?.project.prefix]);
-
-  const save = async (): Promise<void> => {
+  const save = async (values: { name: string; prefix: string; logoFile: File | null | undefined }): Promise<void> => {
     setPending(true);
     try {
-      await api.patch(`/api/projects/${projectId}`, { name, prefix });
+      await api.patch(`/api/projects/${projectId}`, { name: values.name, prefix: values.prefix });
+      // Логотип: загрузить выбранный / удалить по запросу — той же формой.
+      if (values.logoFile instanceof File) {
+        await putProjectLogo(projectId, values.logoFile);
+      } else if (values.logoFile === null) {
+        await api.delete(`/api/projects/${projectId}/logo`);
+      }
       await loadProject(projectId);
       toast.success('Настройки сохранены');
     } catch (err) {
@@ -62,51 +61,18 @@ function GeneralSection(): React.JSX.Element {
     }
   };
 
-  const uploadLogo = async (file: File): Promise<void> => {
-    setLogoBusy(true);
-    try {
-      const form = new FormData();
-      form.append('file', file);
-      const response = await fetch(`/api/projects/${projectId}/logo`, { method: 'PUT', credentials: 'include', body: form });
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new ApiError(response.status, payload.error ?? 'Не удалось загрузить логотип');
-      }
-      await loadProject(projectId);
-      toast.success('Логотип обновлён');
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Не удалось загрузить логотип');
-    } finally {
-      setLogoBusy(false);
-    }
-  };
-
-  const removeLogo = async (): Promise<void> => {
-    if (!window.confirm('Удалить логотип проекта?')) return;
-    try {
-      await api.delete(`/api/projects/${projectId}/logo`);
-      await loadProject(projectId);
-      toast.success('Логотип удалён');
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Не удалось удалить логотип');
-    }
-  };
-
   return (
     <section className={styles.section}>
       <h2>Общие настройки</h2>
-      <div className={styles.logoRow}>
-        {current?.project.logoUrl ? <img src={current.project.logoUrl} alt="Логотип проекта" /> : <span>{current?.project.prefix}</span>}
-        <label className={styles.logoActions}>
-          {logoBusy ? 'Загрузка…' : 'Загрузить логотип'}
-          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" disabled={logoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadLogo(file); event.target.value = ''; }} />
-        </label>
-        {current?.project.logoUrl ? <button type="button" className={styles.secondary} onClick={() => void removeLogo()}>Удалить</button> : null}
-      </div>
-      <label>Название<input value={name} onChange={(event) => setName(event.target.value)} maxLength={100} /></label>
-      <label>Префикс<input value={prefix} onChange={(event) => setPrefix(event.target.value.toUpperCase())} maxLength={10} /></label>
-      <p className={styles.note}>Смена префикса меняет только отображаемый ключ задач, например <code>OLD-7 → NEW-7</code>. Номера и ссылки не меняются. Форматы логотипа: PNG, JPEG, WebP, SVG (до 2 МБ).</p>
-      <button type="button" disabled={pending} onClick={() => void save()}>{pending ? 'Сохранение…' : 'Сохранить'}</button>
+      <ProjectForm
+        initialName={current?.project.name ?? ''}
+        initialPrefix={current?.project.prefix ?? ''}
+        initialLogoUrl={current?.project.logoUrl ?? null}
+        submitLabel="Сохранить"
+        note="Смена префикса меняет только отображаемый ключ задач, например OLD-7 → NEW-7. Номера и ссылки не меняются. Форматы логотипа: PNG, JPEG, WebP, SVG (до 2 МБ)."
+        pending={pending}
+        onSubmit={save}
+      />
     </section>
   );
 }

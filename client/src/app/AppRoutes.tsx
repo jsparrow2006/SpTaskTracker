@@ -8,6 +8,7 @@ import { InvitePage } from '../pages/InvitePage';
 import { AppSettingsPage } from '../pages/AppSettingsPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { BurgerMenu } from '../components/ui/BurgerMenu';
+import { syncDocumentChrome } from '../lib/pageTitle';
 import styles from './AppRoutes.module.scss';
 
 /**
@@ -27,30 +28,42 @@ export function AppRoutes(): React.JSX.Element {
     void loadProjects();
   }, [loadProjects]);
 
-  // Проект определяем по URL: /projects/<id>/…
+  // Проект определяем по URL: /projects/<id>/…; на глобальных страницах
+  // (/settings, /projects) показываем последний открытый проект из стора —
+  // так из общих настроек в проект возвращается в один клик.
   const segments = location.pathname.split('/');
-  const projectId = segments[1] === 'projects' && segments[2] ? segments[2] : '';
-  const project = current && current.project.id === projectId ? current.project : null;
+  const urlProjectId = segments[1] === 'projects' && segments[2] ? segments[2] : '';
+  const project = current && (urlProjectId ? current.project.id === urlProjectId : true) ? current.project : null;
   const role = project ? current?.role : null;
+
+  // Заголовок вкладки и фавикон повторяют шапку: при смене проекта или
+  // маршрута фавикон становится логотипом проекта (иначе дефолтный).
+  const projectName = project?.name ?? null;
+  const logoUrl = project?.logoUrl ?? null;
+  useEffect(() => {
+    syncDocumentChrome(location.pathname, projectName, logoUrl);
+  }, [location.pathname, projectName, logoUrl]);
 
   const handleLogout = async (): Promise<void> => {
     await logout();
     resetProjects();
   };
 
-  // Ссылки бургер-меню: разделы проекта (если он открыт) + список проектов.
-  // Доска/Список в меню не дублируем — они в переключателе строки задач.
+  // Ссылки бургер-меню: разделы последнего открытого проекта (чтобы возвращаться
+  // из общих настроек в один клик) + список проектов.
+  // Доска/Список в меню не дублируем — возврат в проект идёт по имени проекта
+  // в шапке (ссылка на доску), переключатель вида — в строке задач.
   const links = [
-    ...(projectId
+    ...(project
       ? [
-          { to: `/projects/${projectId}/docs`, label: 'Документы' },
+          { to: `/projects/${project.id}/docs`, label: 'Документы' },
           ...(role === 'owner' || role === 'admin'
-            ? [{ to: `/projects/${projectId}/settings`, label: 'Настройки' }]
+            ? [{ to: `/projects/${project.id}/settings`, label: 'Настройки проекта' }]
             : []),
         ]
       : []),
     { to: '/projects', label: 'Проекты' },
-    { to: '/settings', label: 'Настройки приложения' },
+    { to: '/settings/invites', label: 'Настройки приложения' },
   ];
 
   return (
@@ -60,7 +73,12 @@ export function AppRoutes(): React.JSX.Element {
           <img className={styles.logo} src={project?.logoUrl ?? '/logo-default.svg'} alt="" />
           <span className={styles.brandName}>SpTaskTracker</span>
         </Link>
-        {project ? <span className={styles.projectName}>{project.name}</span> : null}
+        {project ? (
+          // Имя проекта — ссылка на его доску: быстрый возврат из глобальных страниц.
+          <Link className={styles.projectName} to={`/projects/${project.id}/board`} title="Вернуться в проект">
+            {project.name}
+          </Link>
+        ) : null}
         <BurgerMenu
           links={links}
           username={user?.username ?? null}
@@ -72,7 +90,7 @@ export function AppRoutes(): React.JSX.Element {
         <Route path="/invite/:token" element={<InvitePage />} />
         <Route path="/projects" element={<ProjectsPage projects={projects} />} />
         <Route path="/projects/:projectId/*" element={<ProjectLayout />} />
-        <Route path="/settings" element={<AppSettingsPage />} />
+        <Route path="/settings/*" element={<AppSettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </div>

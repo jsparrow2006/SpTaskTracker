@@ -119,3 +119,18 @@ export const api = {
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body }),
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 };
+
+/** Загрузить логотип проекта (multipart, поле `file`, до 2 МБ). */
+export async function putProjectLogo(projectId: string, file: File): Promise<void> {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await fetch(`/api/projects/${projectId}/logo`, {
+    method: 'PUT',
+    credentials: 'include',
+    body: form,
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new ApiError(response.status, payload.error ?? 'Не удалось загрузить логотип');
+  }
+}

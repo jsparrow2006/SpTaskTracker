@@ -8,6 +8,7 @@ import { hashPassword } from '../auth/password.js';
 import { setSessionCookie } from '../auth/plugin.js';
 import { badRequest, conflict, forbidden, notFound } from './errors.js';
 import { validationPayload } from './schemas.js';
+import { canAdministerApp } from '../access/appAccess.js';
 
 type AppRequest = FastifyRequest & { userId?: string };
 
@@ -32,36 +33,26 @@ const randomMcpToken = (): string => `mcp_${randomBytes(32).toString('hex')}`;
  * - MCP-токены агентов — любой авторизованный управляет только своими.
  */
 export function registerAppSettingsRoutes(app: FastifyInstance, repos: Repositories): void {
-  const { users, appInvitations, mcpTokens, db } = repos;
-
-  /** Первый пользователь (bootstrap) или админ/владелец хотя бы одного проекта. */
-  const canManageInvites = (userId: string): boolean => {
-    const first = db.prepare('SELECT id FROM users ORDER BY created_at, rowid LIMIT 1').get() as
-      | { id: string }
-      | undefined;
-    if (first?.id === userId) return true;
-    const admin = db
-      .prepare("SELECT 1 AS x FROM project_members WHERE user_id = ? AND role IN ('admin', 'owner') LIMIT 1")
-      .get(userId) as { x: number } | undefined;
-    return admin !== undefined;
-  };
+  const { users, appInvitations, mcpTokens } = repos;
 
   app.get('/api/settings', { preHandler: app.authenticate }, async (request, reply) => {
     const userId = (request as AppRequest).userId!;
-    return reply.send({ canManageInvites: canManageInvites(userId) });
+    // canCreateProject — та же роль: общий флаг администрирования приложением.
+    const admin = canAdministerApp(repos, userId);
+    return reply.send({ canManageInvites: admin, canCreateProject: admin });
   });
 
   // --- Инвайты в приложение ---------------------------------------------
 
   app.get('/api/settings/invitations', { preHandler: app.authenticate }, async (request, reply) => {
     const userId = (request as AppRequest).userId!;
-    if (!canManageInvites(userId)) throw forbidden('Недостаточно прав для управления приглашениями');
+    if (!canAdministerApp(repos, userId)) throw forbidden('Недостаточно прав для управления приглашениями');
     return reply.send({ invitations: appInvitations.listAll() });
   });
 
   app.post('/api/settings/invitations', { preHandler: app.authenticate }, async (request, reply) => {
     const userId = (request as AppRequest).userId!;
-    if (!canManageInvites(userId)) throw forbidden('Недостаточно прав для управления приглашениями');
+    if (!canAdministerApp(repos, userId)) throw forbidden('Недостаточно прав для управления приглашениями');
 
     const parsed = appInvitationCreateSchema.safeParse(request.body ?? {});
     if (!parsed.success) return reply.code(400).send(validationPayload(parsed.error));
@@ -88,7 +79,7 @@ export function registerAppSettingsRoutes(app: FastifyInstance, repos: Repositor
 
   app.delete('/api/settings/invitations/:id', { preHandler: app.authenticate }, async (request, reply) => {
     const userId = (request as AppRequest).userId!;
-    if (!canManageInvites(userId)) throw forbidden('Недостаточно прав для управления приглашениями');
+    if (!canAdministerApp(repos, userId)) throw forbidden('Недостаточно прав для управления приглашениями');
     const { id } = request.params as { id: string };
     if (!appInvitations.revoke(id)) throw notFound('Приглашение не найдено');
     return reply.send({ ok: true });

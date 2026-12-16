@@ -1,7 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import type { AppInvitationDto, McpTokenDto } from '@sptt/shared';
 import { api, ApiError } from '../lib/api';
 import { toast } from '../stores/toastStore';
+import { SettingsShell } from '../components/settings/SettingsShell';
 import styles from './AppSettingsPage.module.scss';
 
 const STATUS_LABELS: Record<AppInvitationDto['status'], string> = {
@@ -14,28 +16,40 @@ const STATUS_LABELS: Record<AppInvitationDto['status'], string> = {
 const formatDate = (value: number): string => new Date(value).toLocaleDateString('ru-RU');
 
 /**
- * Общие настройки приложения: инвайты на регистрацию (первый пользователь
- * или админ/владелец проекта) и MCP-токены агентов (каждый — свои).
+ * Общие настройки приложения в стиле настроек проекта: разделы слева,
+ * карточки-секции справа. «Приглашения» — регистрация аккаунтов (первый
+ * пользователь или админ/владелец проекта), «MCP-доступ» — токены агентов
+ * (каждый управляет только своими).
  */
 export function AppSettingsPage(): React.JSX.Element {
+  return (
+    <SettingsShell
+      nav={[
+        { to: '/settings/invites', label: 'Приглашения', end: true },
+        { to: '/settings/mcp', label: 'MCP-доступ', end: true },
+      ]}
+    >
+      <Routes>
+        <Route path="invites" element={<InvitesSection />} />
+        <Route path="mcp" element={<McpSection />} />
+        <Route path="*" element={<Navigate to="/settings/invites" replace />} />
+      </Routes>
+    </SettingsShell>
+  );
+}
+
+// --- Приглашения -----------------------------------------------------------
+
+function InvitesSection(): React.JSX.Element {
   const [canManageInvites, setCanManageInvites] = useState(false);
-
-  // Инвайты
   const [invitations, setInvitations] = useState<AppInvitationDto[]>([]);
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteError, setInviteError] = useState<string | null>(null);
-  const [inviteFieldErrors, setInviteFieldErrors] = useState<Record<string, string>>({});
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
-  const [invitePending, setInvitePending] = useState(false);
+  const [pending, setPending] = useState(false);
 
-  // MCP-токены
-  const [tokens, setTokens] = useState<McpTokenDto[]>([]);
-  const [tokenName, setTokenName] = useState('');
-  const [tokenError, setTokenError] = useState<string | null>(null);
-  const [newToken, setNewToken] = useState<string | null>(null);
-  const [tokenPending, setTokenPending] = useState(false);
-
-  const loadSettings = async (): Promise<void> => {
+  const load = async (): Promise<void> => {
     try {
       const payload = await api.get<{ canManageInvites: boolean }>('/api/settings');
       setCanManageInvites(payload.canManageInvites);
@@ -44,11 +58,136 @@ export function AppSettingsPage(): React.JSX.Element {
         setInvitations(list.invitations);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Не удалось загрузить настройки');
+      toast.error(err instanceof ApiError ? err.message : 'Не удалось загрузить приглашения');
     }
   };
 
-  const loadTokens = async (): Promise<void> => {
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const create = async (): Promise<void> => {
+    setPending(true);
+    setError(null);
+    setFieldErrors({});
+    setInviteUrl(null);
+    try {
+      const payload = await api.post<{ inviteUrl: string }>('/api/settings/invitations', {
+        email: email.trim(),
+      });
+      setInviteUrl(`${window.location.origin}${payload.inviteUrl}`);
+      setEmail('');
+      await load();
+      toast.success('Приглашение создано');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setFieldErrors(err.fields);
+        setError(Object.keys(err.fields).length > 0 ? null : err.message);
+      } else {
+        setError('Не удалось создать приглашение');
+      }
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const revoke = async (id: string): Promise<void> => {
+    try {
+      await api.delete(`/api/settings/invitations/${id}`);
+      toast.success('Приглашение отозвано');
+      await load();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Не удалось отозвать приглашение');
+    }
+  };
+
+  return (
+    <section className={styles.section}>
+      <h2>Приглашения пользователей</h2>
+      {canManageInvites ? (
+        <>
+          <p className={styles.note}>
+            Одноразовая ссылка на регистрацию аккаунта в приложении (7 дней). После регистрации
+            пользователь попадёт в общий список — добавьте его в нужные проекты.
+          </p>
+
+          {inviteUrl ? (
+            <div className={styles.reveal}>
+              <p>Ссылка создана — отправьте её приглашённому:</p>
+              <code>{inviteUrl}</code>
+              <button
+                type="button"
+                className={styles.secondary}
+                onClick={() => {
+                  void navigator.clipboard.writeText(inviteUrl);
+                  toast.success('Ссылка скопирована');
+                }}
+              >
+                Скопировать
+              </button>
+            </div>
+          ) : null}
+
+          <div className={styles.addRow}>
+            <input
+              type="email"
+              value={email}
+              placeholder="Email пользователя"
+              className={fieldErrors.email ? styles.invalid : undefined}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setFieldErrors({});
+              }}
+            />
+            <button type="button" disabled={pending || !email.trim()} onClick={() => void create()}>
+              {pending ? 'Создание…' : 'Создать приглашение'}
+            </button>
+          </div>
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          {fieldErrors.email ? <p className={styles.error} role="alert">{fieldErrors.email}</p> : null}
+
+          <div className={styles.rowList}>
+            {invitations.length === 0 ? (
+              <p className={styles.muted}>Приглашений пока нет.</p>
+            ) : (
+              invitations.map((invitation) => (
+                <div key={invitation.id} className={styles.row}>
+                  <span>
+                    <strong>{invitation.email}</strong>
+                    <span className={styles.meta}>
+                      {STATUS_LABELS[invitation.status]} · создал {invitation.invitedByUsername}{' '}
+                      {formatDate(invitation.createdAt)}
+                    </span>
+                  </span>
+                  {invitation.status === 'pending' ? (
+                    <button type="button" onClick={() => void revoke(invitation.id)}>
+                      Отозвать
+                    </button>
+                  ) : null}
+                </div>
+              ))
+            )}
+          </div>
+        </>
+      ) : (
+        <p className={styles.muted}>
+          Управление приглашениями доступно первому пользователю и администраторам проектов.
+        </p>
+      )}
+    </section>
+  );
+}
+
+// --- MCP -------------------------------------------------------------------
+
+function McpSection(): React.JSX.Element {
+  const [tokens, setTokens] = useState<McpTokenDto[]>([]);
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [newToken, setNewToken] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const load = async (): Promise<void> => {
     try {
       const payload = await api.get<{ tokens: McpTokenDto[] }>('/api/settings/mcp-tokens');
       setTokens(payload.tokens);
@@ -58,153 +197,102 @@ export function AppSettingsPage(): React.JSX.Element {
   };
 
   useEffect(() => {
-    void loadSettings();
-    void loadTokens();
+    void load();
   }, []);
 
-  const createInvite = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
-    setInvitePending(true);
-    setInviteError(null);
-    setInviteFieldErrors({});
-    setInviteUrl(null);
-    try {
-      const payload = await api.post<{ inviteUrl: string; invitation: AppInvitationDto }>(
-        '/api/settings/invitations',
-        { email: inviteEmail.trim() },
-      );
-      setInviteUrl(`${window.location.origin}${payload.inviteUrl}`);
-      setInviteEmail('');
-      await loadSettings();
-      toast.success('Приглашение создано');
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setInviteFieldErrors(err.fields);
-        setInviteError(Object.keys(err.fields).length > 0 ? null : err.message);
-      } else {
-        setInviteError('Не удалось создать приглашение');
-      }
-    } finally {
-      setInvitePending(false);
-    }
-  };
-
-  const revokeInvite = async (id: string): Promise<void> => {
-    try {
-      await api.delete(`/api/settings/invitations/${id}`);
-      toast.success('Приглашение отозвано');
-      await loadSettings();
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Не удалось отозвать приглашение');
-    }
-  };
-
-  const createToken = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
-    setTokenPending(true);
-    setTokenError(null);
+  const create = async (): Promise<void> => {
+    setPending(true);
+    setError(null);
     setNewToken(null);
     try {
       const payload = await api.post<{ token: string }>('/api/settings/mcp-tokens', {
-        name: tokenName.trim(),
+        name: name.trim(),
       });
       setNewToken(payload.token);
-      setTokenName('');
-      await loadTokens();
+      setName('');
+      await load();
       toast.success('MCP-токен создан');
     } catch (err) {
-      setTokenError(err instanceof ApiError ? err.message : 'Не удалось создать токен');
+      setError(err instanceof ApiError ? err.message : 'Не удалось создать токен');
     } finally {
-      setTokenPending(false);
+      setPending(false);
     }
   };
 
-  const revokeToken = async (id: string): Promise<void> => {
+  const revoke = async (id: string): Promise<void> => {
     try {
       await api.delete(`/api/settings/mcp-tokens/${id}`);
       toast.success('Токен отозван');
-      await loadTokens();
+      await load();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Не удалось отозвать токен');
     }
   };
 
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
-        <h1>Настройки приложения</h1>
-        <p>Общие настройки SpTaskTracker: приглашения пользователей и доступ агентов через MCP.</p>
-      </header>
+    <section className={styles.section}>
+      <h2>MCP-доступ для агентов</h2>
+      <p className={styles.note}>
+        Токен действует от вашего имени и с вашими правами. Сервер MCP:{' '}
+        <code>{window.location.origin}/mcp</code> (Streamable HTTP, заголовок{' '}
+        <code>{'Authorization: Bearer <token>'}</code>).
+      </p>
 
-      {/* --- MCP ------------------------------------------------------- */}
-      <section className={styles.section}>
-        <h2>MCP-доступ для агентов</h2>
-        <p className={styles.hint}>
-          Токен действует от вашего имени и с вашими правами. Сервер MCP:{' '}
-          <code>{window.location.origin}/mcp</code> (Streamable HTTP, заголовок{' '}
-          <code>{'Authorization: Bearer <token>'}</code>).
-        </p>
-
-        {newToken ? (
-          <div className={styles.tokenReveal}>
-            <p>
-              Токен создан — сохраните его, значение больше не показывается:
-            </p>
-            <code className={styles.tokenValue}>{newToken}</code>
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={() => {
-                void navigator.clipboard.writeText(newToken ?? '');
-                toast.success('Токен скопирован');
-              }}
-            >
-              Скопировать
-            </button>
-          </div>
-        ) : null}
-
-        <form className={styles.form} onSubmit={(event) => void createToken(event)}>
-          <label>
-            <span>Имя токена</span>
-            <input
-              value={tokenName}
-              placeholder="Например, Cursor"
-              maxLength={100}
-              onChange={(event) => setTokenName(event.target.value)}
-              required
-            />
-          </label>
-          <button type="submit" className={styles.primary} disabled={tokenPending || !tokenName.trim()}>
-            {tokenPending ? 'Создание…' : 'Создать токен'}
+      {newToken ? (
+        <div className={styles.reveal}>
+          <p>Токен создан — сохраните его, значение больше не показывается:</p>
+          <code>{newToken}</code>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => {
+              void navigator.clipboard.writeText(newToken ?? '');
+              toast.success('Токен скопирован');
+            }}
+          >
+            Скопировать
           </button>
-        </form>
-        {tokenError ? <p className={styles.error} role="alert">{tokenError}</p> : null}
+        </div>
+      ) : null}
 
-        {tokens.length > 0 ? (
-          <ul className={styles.list}>
-            {tokens.map((token) => (
-              <li key={token.id}>
-                <span className={styles.itemName}>{token.name}</span>
-                <span className={styles.itemMeta}>
+      <div className={styles.addRow}>
+        <input
+          value={name}
+          placeholder="Имя токена, например Cursor"
+          maxLength={100}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <button type="button" disabled={pending || !name.trim()} onClick={() => void create()}>
+          {pending ? 'Создание…' : 'Создать токен'}
+        </button>
+      </div>
+      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+
+      <div className={styles.rowList}>
+        {tokens.length === 0 ? (
+          <p className={styles.muted}>Токенов пока нет.</p>
+        ) : (
+          tokens.map((token) => (
+            <div key={token.id} className={styles.row}>
+              <span>
+                <strong>{token.name}</strong>
+                <span className={styles.meta}>
                   создан {formatDate(token.createdAt)}
                   {token.lastUsedAt ? ` · использован ${formatDate(token.lastUsedAt)}` : ' · не использовался'}
                 </span>
-                <button type="button" className={styles.danger} onClick={() => void revokeToken(token.id)}>
-                  Отозвать
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.muted}>Токенов пока нет.</p>
+              </span>
+              <button type="button" onClick={() => void revoke(token.id)}>
+                Отозвать
+              </button>
+            </div>
+          ))
         )}
+      </div>
 
-        <details className={styles.help}>
-          <summary>Как подключить агента</summary>
-          <pre className={styles.pre}>
-{`// Например, в конфиге MCP-клиента:
-{
+      <details className={styles.help}>
+        <summary>Как подключить агента</summary>
+        <pre>
+{`{
   "mcpServers": {
     "sptt": {
       "type": "streamableHttp",
@@ -213,92 +301,13 @@ export function AppSettingsPage(): React.JSX.Element {
     }
   }
 }`}
-          </pre>
-          <p className={styles.hint}>
-            Инструменты: list_projects, get_project, list_tasks, get_task, create_task,
-            update_task, move_task, delete_task, list_documents, get_document,
-            create_document, update_document, list_comments, add_comment.
-          </p>
-        </details>
-      </section>
-
-      {/* --- Инвайты ---------------------------------------------------- */}
-      <section className={styles.section}>
-        <h2>Приглашения пользователей</h2>
-        {canManageInvites ? (
-          <>
-            <p className={styles.hint}>
-              Одноразовая ссылка на регистрацию аккаунта в приложении (7 дней). После
-              регистрации пользователь попадёт в общий список — добавьте его в нужные проекты.
-            </p>
-
-            {inviteUrl ? (
-              <div className={styles.tokenReveal}>
-                <p>Ссылка создана — отправьте её приглашённому:</p>
-                <code className={styles.tokenValue}>{inviteUrl}</code>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  onClick={() => {
-                    void navigator.clipboard.writeText(inviteUrl);
-                    toast.success('Ссылка скопирована');
-                  }}
-                >
-                  Скопировать
-                </button>
-              </div>
-            ) : null}
-
-            <form className={styles.form} onSubmit={(event) => void createInvite(event)}>
-              <label>
-                <span>Email пользователя</span>
-                <input
-                  type="email"
-                  value={inviteEmail}
-                  className={inviteFieldErrors.email ? styles.invalid : undefined}
-                  onChange={(event) => {
-                    setInviteEmail(event.target.value);
-                    setInviteFieldErrors({});
-                  }}
-                  required
-                />
-              </label>
-              <button type="submit" className={styles.primary} disabled={invitePending || !inviteEmail.trim()}>
-                {invitePending ? 'Создание…' : 'Создать приглашение'}
-              </button>
-            </form>
-            {inviteError ? <p className={styles.error} role="alert">{inviteError}</p> : null}
-            {inviteFieldErrors.email ? (
-              <p className={styles.error} role="alert">{inviteFieldErrors.email}</p>
-            ) : null}
-
-            {invitations.length > 0 ? (
-              <ul className={styles.list}>
-                {invitations.map((invitation) => (
-                  <li key={invitation.id}>
-                    <span className={styles.itemName}>{invitation.email}</span>
-                    <span className={styles.itemMeta}>
-                      {STATUS_LABELS[invitation.status]} · создал {invitation.invitedByUsername}{' '}
-                      {formatDate(invitation.createdAt)}
-                    </span>
-                    {invitation.status === 'pending' ? (
-                      <button type="button" className={styles.danger} onClick={() => void revokeInvite(invitation.id)}>
-                        Отозвать
-                      </button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={styles.muted}>Приглашений пока нет.</p>
-            )}
-          </>
-        ) : (
-          <p className={styles.muted}>
-            Управление приглашениями доступно первому пользователю и администраторам проектов.
-          </p>
-        )}
-      </section>
-    </main>
+        </pre>
+        <p className={styles.muted}>
+          Инструменты: list_projects, get_project, list_tasks, get_task, create_task, update_task,
+          move_task, delete_task, list_documents, get_document, create_document, update_document,
+          list_comments, add_comment.
+        </p>
+      </details>
+    </section>
   );
 }
