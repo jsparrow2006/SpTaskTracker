@@ -2,6 +2,7 @@ import { baseline } from './001_baseline.js';
 import { projectsTasks } from './002_projects_tasks.js';
 import { commentsFiles } from './003_comments_files.js';
 import { filesLinks } from './004_files_links.js';
+import { appSettings } from './005_app_settings.js';
 import type { Migration } from './types.js';
 
 /**
@@ -14,4 +15,4 @@ import type { Migration } from './types.js';
  * Никогда не редактируйте и не перенумеровывайте уже применённый шаг: он не
  * выполнится повторно; исправление — в новом шаге.
  */
-export const MIGRATIONS: readonly Migration[] = [baseline, projectsTasks, commentsFiles, filesLinks];
+export const MIGRATIONS: readonly Migration[] = [baseline, projectsTasks, commentsFiles, filesLinks, appSettings];

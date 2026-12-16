@@ -5,6 +5,7 @@ import { useProjectStore } from '../stores/projectStore';
 import { ProjectsPage } from '../pages/ProjectsPage';
 import { ProjectLayout } from '../pages/ProjectLayout';
 import { InvitePage } from '../pages/InvitePage';
+import { AppSettingsPage } from '../pages/AppSettingsPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { BurgerMenu } from '../components/ui/BurgerMenu';
 import styles from './AppRoutes.module.scss';
@@ -49,6 +50,7 @@ export function AppRoutes(): React.JSX.Element {
         ]
       : []),
     { to: '/projects', label: 'Проекты' },
+    { to: '/settings', label: 'Настройки приложения' },
   ];
 
   return (
@@ -70,6 +72,7 @@ export function AppRoutes(): React.JSX.Element {
         <Route path="/invite/:token" element={<InvitePage />} />
         <Route path="/projects" element={<ProjectsPage projects={projects} />} />
         <Route path="/projects/:projectId/*" element={<ProjectLayout />} />
+        <Route path="/settings" element={<AppSettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </div>

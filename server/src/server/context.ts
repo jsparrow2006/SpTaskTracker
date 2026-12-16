@@ -8,6 +8,8 @@ import { DocumentRepository } from '../db/documents.js';
 import { CommentRepository } from '../db/comments.js';
 import { FileRepository } from '../db/files.js';
 import { InvitationRepository } from '../db/invitations.js';
+import { AppInvitationRepository } from '../db/appInvitations.js';
+import { McpTokenRepository } from '../db/mcpTokens.js';
 import { UserRepository, SessionRepository } from '../db/users.js';
 
 export interface Repositories {
@@ -24,6 +26,8 @@ export interface Repositories {
   comments: CommentRepository;
   files: FileRepository;
   invitations: InvitationRepository;
+  appInvitations: AppInvitationRepository;
+  mcpTokens: McpTokenRepository;
 }
 
 export function createRepositories(db: Db): Repositories {
@@ -39,6 +43,8 @@ export function createRepositories(db: Db): Repositories {
   const comments = new CommentRepository(db);
   const files = new FileRepository(db);
   const invitations = new InvitationRepository(db);
+  const appInvitations = new AppInvitationRepository(db);
+  const mcpTokens = new McpTokenRepository(db);
 
   return {
     db,
@@ -54,5 +60,7 @@ export function createRepositories(db: Db): Repositories {
     comments,
     files,
     invitations,
+    appInvitations,
+    mcpTokens,
   };
 }

@@ -1,0 +1,214 @@
+@use '../styles/mixins' as *;
+
+.page {
+  @include column;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+.header {
+  h1 {
+    font-size: var(--text-xl);
+  }
+
+  p {
+    margin-top: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+}
+
+.section {
+  @include column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  h2 {
+    font-size: var(--text-lg);
+  }
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+
+  code {
+    padding: 1px 5px;
+    background: var(--bg-input);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+}
+
+.form {
+  @include row;
+  align-items: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+
+  label {
+    @include column;
+    gap: var(--space-1);
+    flex: 1 1 260px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+
+    input {
+      padding: var(--space-2) var(--space-3);
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+
+      &:focus {
+        @include focus-ring;
+        border-color: var(--accent);
+      }
+    }
+  }
+}
+
+.invalid,
+.invalid:focus {
+  border-color: var(--danger) !important;
+}
+
+.primary {
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.secondary {
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-sm);
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+}
+
+// Одноразовые секреты (ссылка инвайта, значение токена).
+.tokenReveal {
+  @include column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-3);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+
+  p {
+    font-size: var(--text-sm);
+  }
+}
+
+.tokenValue {
+  display: block;
+  width: 100%;
+  padding: var(--space-2);
+  overflow-x: auto;
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  @include scroll-thin;
+}
+
+.list {
+  @include column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    @include row;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+}
+
+.itemName {
+  flex: 0 1 auto;
+  font-weight: 600;
+}
+
+.itemMeta {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.danger {
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+
+  &:hover {
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+}
+
+.muted {
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.error {
+  color: #fca5a5;
+  font-size: var(--text-sm);
+}
+
+.help {
+  summary {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+}
+
+.pre {
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  overflow-x: auto;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  @include scroll-thin;
+}

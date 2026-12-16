@@ -110,6 +110,27 @@ export interface DocumentListItemDto {
   updatedAt: number;
 }
 
+export type AppInvitationStatus = 'pending' | 'accepted' | 'revoked' | 'expired';
+
+/** Приглашение в приложение (регистрация аккаунта без привязки к проекту). */
+export interface AppInvitationDto {
+  id: string;
+  email: string;
+  status: AppInvitationStatus;
+  createdAt: number;
+  expiresAt: number;
+  invitedBy: string;
+  invitedByUsername: string;
+}
+
+/** MCP-токен агента: действует от имени создавшего пользователя. */
+export interface McpTokenDto {
+  id: string;
+  name: string;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
 /** Файл-вложение проекта: привязан к задаче/документу или упомянут в их Markdown. */
 export interface ProjectFileDto {
   id: string;

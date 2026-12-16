@@ -7,7 +7,8 @@ import { PasswordInput } from '../components/ui/PasswordInput';
 import { FieldError } from '../components/ui/FieldError';
 import styles from './InvitePage.module.scss';
 
-interface InvitationInfo {
+interface ProjectInvitationInfo {
+  kind: 'project';
   projectName: string;
   projectPrefix: string;
   role: string;
@@ -16,6 +17,19 @@ interface InvitationInfo {
   expiresAt: number;
 }
 
+interface AppInvitationInfo {
+  kind: 'app';
+  email: string;
+  invitedBy: string | null;
+  expiresAt: number;
+}
+
+type InvitationInfo = ProjectInvitationInfo | AppInvitationInfo;
+
+/**
+ * Страница приглашения `/invite/<token>` — оба вида: в проект
+ * (`/api/invitations/:token`) и в приложение (`/api/app-invitations/:token`).
+ */
 export function InvitePage(): React.JSX.Element {
   const { token = '' } = useParams();
   const navigate = useNavigate();
@@ -36,13 +50,27 @@ export function InvitePage(): React.JSX.Element {
 
   useEffect(() => {
     let cancelled = false;
-    api.get<{ invitation: InvitationInfo }>(`/api/invitations/${token}`)
-      .then((payload) => {
-        if (!cancelled) setInfo(payload.invitation);
-      })
-      .catch((err: unknown) => {
+    const load = async (): Promise<void> => {
+      try {
+        // Сначала ищем проектное приглашение, затем — в приложение.
+        try {
+          const payload = await api.get<{ invitation: Omit<ProjectInvitationInfo, 'kind'> }>(
+            `/api/invitations/${token}`,
+          );
+          if (!cancelled) setInfo({ ...payload.invitation, kind: 'project' });
+          return;
+        } catch (err) {
+          if (!(err instanceof ApiError) || err.status !== 404) throw err;
+        }
+        const payload = await api.get<{ invitation: Omit<AppInvitationInfo, 'kind'> }>(
+          `/api/app-invitations/${token}`,
+        );
+        if (!cancelled) setInfo({ ...payload.invitation, kind: 'app' });
+      } catch (err) {
         if (!cancelled) setLoadError(err instanceof ApiError ? err.message : 'Приглашение не найдено');
-      });
+      }
+    };
+    void load();
     return () => {
       cancelled = true;
     };
@@ -54,9 +82,13 @@ export function InvitePage(): React.JSX.Element {
     setFormError(null);
     setFieldErrors({});
     try {
-      await api.post(`/api/invitations/${token}/register`, { email: info?.email, username, password });
+      const path =
+        info?.kind === 'app'
+          ? `/api/app-invitations/${token}/register`
+          : `/api/invitations/${token}/register`;
+      await api.post(path, { email: info?.email, username, password });
       await checkSession();
-      toast.success('Вы вступили в проект');
+      toast.success(info?.kind === 'app' ? 'Аккаунт создан' : 'Вы вступили в проект');
       navigate('/projects');
     } catch (err) {
       if (err instanceof ApiError) {
@@ -90,24 +122,42 @@ export function InvitePage(): React.JSX.Element {
   if (loadError) return <main className={styles.page}><div className={styles.card}><h1>Приглашение</h1><p className={styles.error}>{loadError}</p></div></main>;
   if (!info) return <main className={styles.page}><div className={styles.card}>Загрузка приглашения…</div></main>;
 
+  // Инвайт в приложение: аккаунт создаётся без проекта, принятия «вступить» нет.
+  const isApp = info.kind === 'app';
+
   return (
     <main className={styles.page}>
       <div className={styles.card}>
-        <span className={styles.badge}>{info.projectPrefix}</span>
-        <h1>Вступить в «{info.projectName}»</h1>
-        <p className={styles.text}>Приглашает {info.invitedBy ?? 'владелец проекта'} · роль: {info.role}</p>
+        {isApp ? null : <span className={styles.badge}>{(info as ProjectInvitationInfo).projectPrefix}</span>}
+        <h1>
+          {isApp
+            ? 'Приглашение в SpTaskTracker'
+            : `Вступить в «${(info as ProjectInvitationInfo).projectName}»`}
+        </h1>
+        <p className={styles.text}>
+          {isApp ? 'Приглашает ' : 'Приглашает '}
+          {info.invitedBy ?? 'администратор'}
+          {isApp ? '' : ` · роль: ${(info as ProjectInvitationInfo).role}`}
+        </p>
         <p className={styles.text}>Email: <strong>{info.email}</strong></p>
         <FieldError message={fieldErrors.email} />
 
         {formError ? <p className={styles.error} role="alert">{formError}</p> : null}
 
         {status === 'authed' ? (
-          <>
-            <p className={styles.text}>Вы вошли как {user?.email}. Продолжить?</p>
-            <button type="button" className={styles.primary} disabled={pending} onClick={() => void accept()}>
-              {pending ? 'Принятие…' : 'Принять приглашение'}
-            </button>
-          </>
+          isApp ? (
+            <p className={styles.text}>
+              Вы уже вошли как {user?.email}. Приглашение предназначено для регистрации нового
+              аккаунта — выйдите, чтобы использовать его.
+            </p>
+          ) : (
+            <>
+              <p className={styles.text}>Вы вошли как {user?.email}. Продолжить?</p>
+              <button type="button" className={styles.primary} disabled={pending} onClick={() => void accept()}>
+                {pending ? 'Принятие…' : 'Принять приглашение'}
+              </button>
+            </>
+          )
         ) : (
           <form className={styles.form} onSubmit={(event) => void register(event)}>
             <label>
@@ -152,7 +202,7 @@ export function InvitePage(): React.JSX.Element {
               }}
             />
             <button type="submit" className={styles.primary} disabled={pending}>
-              {pending ? 'Создание…' : 'Создать аккаунт и вступить'}
+              {pending ? 'Создание…' : isApp ? 'Создать аккаунт' : 'Создать аккаунт и вступить'}
             </button>
           </form>
         )}

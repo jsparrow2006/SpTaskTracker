@@ -8,6 +8,8 @@ import { createRepositories } from './server/context.js';
 import { registerAuth, registerAuthRoutes } from './auth/index.js';
 import { registerApiRoutes } from './api/routes.js';
 import { registerInvitationRoutes } from './api/invitations.js';
+import { registerAppSettingsRoutes } from './api/appSettings.js';
+import { registerMcpRoutes } from './mcp/server.js';
 import { ApiError } from './api/errors.js';
 
 export interface BuildAppOptions {
@@ -54,6 +56,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<BuiltApp>
 
   registerApiRoutes(app, repos);
   registerInvitationRoutes(app, repos);
+  registerAppSettingsRoutes(app, repos);
+  registerMcpRoutes(app, repos);
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof ApiError) {
