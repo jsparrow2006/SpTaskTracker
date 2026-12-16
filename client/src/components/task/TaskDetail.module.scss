@@ -2,14 +2,15 @@
 
 .drawer {
   position: fixed;
-  // 58px — глобальная шапка, далее высота шапки проекта (задаётся в ProjectLayout).
-  top: calc(58px + var(--project-header-h, 63px));
+  // Единая шапка (--app-header-h) + строка задач доски/списка (--task-toolbar-h),
+  // обе высоты измеряются и публикуются в CSS-переменные.
+  top: calc(var(--app-header-h) + var(--task-toolbar-h, 0px));
   right: 0;
   bottom: 0;
   z-index: var(--z-drawer);
   display: flex;
   flex-direction: column;
-  width: min(460px, 100vw);
+  width: min(500px, 100vw);
   background: var(--bg-panel);
   border-left: 1px solid var(--border);
   box-shadow: var(--shadow);
@@ -267,6 +268,8 @@
 .editActions {
   @include row;
   gap: var(--space-2);
+  justify-content: right;
+  padding: 10px;
 }
 
 .save {

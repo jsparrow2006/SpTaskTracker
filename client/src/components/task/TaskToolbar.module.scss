@@ -1,0 +1,139 @@
+@use '../../styles/mixins' as *;
+
+.toolbar {
+  @include row;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.modes {
+  @include row;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.mode,
+.modeActive {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 4px;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.mode {
+  color: var(--text-muted);
+
+  &:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+    text-decoration: none;
+  }
+}
+
+.modeActive {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.search,
+.select {
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-sm);
+
+  &:focus {
+    @include focus-ring;
+    border-color: var(--accent);
+  }
+}
+
+.search {
+  flex: 0 1 220px;
+  min-width: 150px;
+}
+
+.select {
+  max-width: 170px;
+}
+
+.reset {
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.create {
+  @include row;
+  gap: var(--space-1);
+  margin-left: auto;
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--accent-hover);
+    text-decoration: none;
+  }
+}
+
+// Узкие экраны: вместо свободного переноса — ровные строки.
+// Переключатель вида, поиск и кнопки — на всю ширину; селекты тянутся
+// равномерно (2 в ряд, нечётный последний заполняет строку целиком).
+@media (max-width: 860px) {
+  .toolbar {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .modes,
+  .search,
+  .reset,
+  .create {
+    flex: 1 1 100%;
+  }
+
+  .modes {
+    .mode,
+    .modeActive {
+      flex: 1;
+      text-align: center;
+    }
+  }
+
+  .select {
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .reset,
+  .create {
+    margin-left: 0;
+    padding: var(--space-2) var(--space-3);
+    text-align: center;
+    justify-content: center;
+  }
+}

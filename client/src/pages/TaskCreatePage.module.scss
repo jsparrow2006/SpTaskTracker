@@ -5,7 +5,7 @@
   @include column;
   gap: var(--space-4);
   width: 100%;
-  min-height: calc(100vh - 58px - 66px);
+  min-height: 100%;
   padding: var(--space-5);
 }
 

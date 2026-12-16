@@ -3,27 +3,9 @@
 .page {
   @include column;
   gap: var(--space-3);
-  height: calc(100vh - 58px - 66px);
+  height: 100%;
   padding: var(--space-4);
-}
-
-.toolbar {
-  @include row;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-
-  input,
-  select {
-    padding: var(--space-2) var(--space-3);
-    background: var(--bg-input);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-  }
-
-  input {
-    flex: 1;
-    min-width: 240px;
-  }
+  overflow: hidden;
 }
 
 .tableWrap {

@@ -138,6 +138,17 @@ export function TaskDetail({
         </div>
       </header>
 
+        {editing && (
+            <div className={styles.editActions}>
+                <button type="button" className={styles.cancel} onClick={() => setEditing(false)}>
+                    Отмена
+                </button>
+                <button type="button" className={styles.save} disabled={pending} onClick={() => void save()}>
+                    {pending ? 'Сохранение…' : 'Сохранить'}
+                </button>
+            </div>
+        )}
+
       {error ? <p className={styles.error}>{error}</p> : null}
 
       <div className={styles.body}>
@@ -157,7 +168,7 @@ export function TaskDetail({
             placeholder="Описание задачи в Markdown…"
           />
           <label>
-            Колонка
+            Статус
             <select value={statusId} onChange={(event) => setStatusId(event.target.value)}>
               {current?.statuses.map((status) => (
                 <option key={status.id} value={status.id}>{status.name}</option>
@@ -188,14 +199,6 @@ export function TaskDetail({
             members={current?.members ?? []}
             currentUserId={currentUser?.id ?? null}
           />
-          <div className={styles.editActions}>
-            <button type="button" className={styles.save} disabled={pending} onClick={() => void save()}>
-              {pending ? 'Сохранение…' : 'Сохранить'}
-            </button>
-            <button type="button" className={styles.cancel} onClick={() => setEditing(false)}>
-              Отмена
-            </button>
-          </div>
         </>
         ) : (
           <>

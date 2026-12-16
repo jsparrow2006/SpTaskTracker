@@ -5,7 +5,9 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import type { TaskDto, TaskTypeDto } from '@sptt/shared';
 import { api, ApiError } from '../lib/api';
+import { matchesTaskFilters } from '../lib/taskFilters';
 import { useProjectStore } from '../stores/projectStore';
+import { useTaskViewStore } from '../stores/taskViewStore';
 import { toast } from '../stores/toastStore';
 import styles from './BoardPage.module.scss';
 
@@ -122,22 +124,26 @@ export function BoardPage({ openTask }: BoardProps): React.JSX.Element {
   const current = useProjectStore((state) => state.current);
   const tasks = useProjectStore((state) => state.tasks);
   const loadTasks = useProjectStore((state) => state.loadTasks);
+  const filters = useTaskViewStore((state) => state.filters);
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // Общие фильтры строки задач (колонка/исполнитель/версия/поиск).
+  const filtered = useMemo(() => tasks.filter((task) => matchesTaskFilters(task, filters)), [tasks, filters]);
+
   const columns = useMemo(() => {
     const grouped = new Map<string, TaskDto[]>();
     for (const status of current?.statuses ?? []) grouped.set(status.id, []);
-    for (const task of tasks) {
+    for (const task of filtered) {
       if (!grouped.has(task.statusId)) grouped.set(task.statusId, []);
       grouped.get(task.statusId)?.push(task);
     }
     for (const items of grouped.values()) items.sort((a, b) => a.position - b.position);
     return grouped;
-  }, [current?.statuses, tasks]);
+  }, [current?.statuses, filtered]);
 
   const projectId = current?.project.id ?? '';
   const refresh = async (): Promise<void> => {
@@ -166,7 +172,11 @@ export function BoardPage({ openTask }: BoardProps): React.JSX.Element {
     const targetStatus = overTask?.statusId ?? overColumn?.id;
     if (!targetStatus) return;
 
-    const column = columns.get(targetStatus) ?? [];
+    // Индекс считаем по полной колонке (сервер вставляет по ней), а не по
+    // отфильтрованной: фильтры меняют только то, что видно на доске.
+    const column = tasks
+      .filter((task) => task.statusId === targetStatus)
+      .sort((a, b) => a.position - b.position);
     // Семантика сервера: сначала исключить активную, вставить по index.
     // Для карточки-цели — её индекс в колонке (как arrayMove), для колонки —
     // конец (или начало, если колонка пуста). Падение в отступ своей же
@@ -192,12 +202,6 @@ export function BoardPage({ openTask }: BoardProps): React.JSX.Element {
 
   return (
     <div className={styles.page}>
-      <div className={styles.toolbar}>
-        <Link className={styles.create} to={`/projects/${projectId}/tasks/new`}>
-          ＋ Новая задача
-        </Link>
-      </div>
-
       <DndContext
         sensors={sensors}
         onDragStart={(event: DragStartEvent) => setActiveId(String(event.active.id))}

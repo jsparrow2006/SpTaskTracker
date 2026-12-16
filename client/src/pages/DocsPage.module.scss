@@ -1,7 +1,7 @@
 @use '../styles/mixins' as *;
 
 .page {
-  height: calc(100vh - 58px - 66px);
+  height: 100%;
   overflow: auto;
   @include scroll-thin;
 }

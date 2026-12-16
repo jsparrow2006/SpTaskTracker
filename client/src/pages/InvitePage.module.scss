@@ -2,7 +2,7 @@
 
 .page {
   @include flex-center;
-  min-height: calc(100vh - 58px);
+  min-height: calc(100vh - var(--app-header-h));
   padding: var(--space-5);
 }
 

@@ -171,7 +171,7 @@ export function MarkdownEditor({
             aria-pressed={!preview}
             onClick={() => setPreview(false)}
           >
-            Редактировать
+            Текст
           </button>
           <button
             type="button"

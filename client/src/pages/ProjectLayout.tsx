@@ -1,6 +1,9 @@
-import { useEffect, useRef } from 'react';
-import { NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useProjectStore } from '../stores/projectStore';
+import { useTaskViewStore } from '../stores/taskViewStore';
+import { loadTaskView, saveTaskView, type TaskViewMode } from '../lib/taskFilters';
+import { TaskToolbar } from '../components/task/TaskToolbar';
 import { TaskDetail } from '../components/task/TaskDetail';
 import { BoardPage } from './BoardPage';
 import { ListPage } from './ListPage';
@@ -21,26 +24,45 @@ export function ProjectLayout(): React.JSX.Element {
   const loadProject = useProjectStore((state) => state.loadProject);
   const loadTasks = useProjectStore((state) => state.loadTasks);
   const projectId = location.pathname.split('/')[2] ?? '';
-  const headerRef = useRef<HTMLElement>(null);
+  // Ref-ы для callback-ref строки задач (см. измерение --task-toolbar-h ниже).
+  const toolbarNode = useRef<HTMLDivElement | null>(null);
+  const toolbarObserver = useRef<ResizeObserver | null>(null);
+
+  // Страницы задач (доска/список) рендерят общую строку: вид + фильтры + создание.
+  const isTaskView = /\/(board|list)\/?$/.test(location.pathname);
+  const mode: TaskViewMode = location.pathname.endsWith('/list') ? 'list' : 'board';
 
   useEffect(() => {
     if (projectId) {
       void loadProject(projectId);
       void loadTasks(projectId);
+      useTaskViewStore.getState().init(projectId);
     }
   }, [projectId, loadProject, loadTasks]);
 
-  // Высота шапки нужна дроверу задачи, чтобы начинаться под ней, а не перекрывать.
+  // Режим отображения (доска/список) сохраняется при перезагрузке.
   useEffect(() => {
-    const el = headerRef.current;
-    if (!el) return;
-    const update = (): void => {
-      document.documentElement.style.setProperty('--project-header-h', `${el.offsetHeight}px`);
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
+    if (projectId && isTaskView) saveTaskView(projectId, { mode });
+  }, [projectId, isTaskView, mode]);
+
+  // Высота строки задач нужна дроверу задачи, чтобы начинаться под ней.
+  // Callback-ref: измеряем в момент монтирования/resize (у эффекта по
+  // [isTaskView] был ранний return до загрузки проекта — высота оставалась 0).
+  const toolbarRef = useCallback((el: HTMLDivElement | null) => {
+    const root = document.documentElement;
+    if (!toolbarObserver.current) {
+      toolbarObserver.current = new ResizeObserver(() => {
+        const node = toolbarNode.current;
+        if (node) root.style.setProperty('--task-toolbar-h', `${node.offsetHeight}px`);
+      });
+    }
+    toolbarNode.current = el;
+    if (el) {
+      root.style.setProperty('--task-toolbar-h', `${el.offsetHeight}px`);
+      toolbarObserver.current.observe(el);
+    } else {
+      root.style.setProperty('--task-toolbar-h', '0px');
+    }
   }, []);
 
   if (loading && !current) return <main className={styles.loading}>Загрузка проекта…</main>;
@@ -57,31 +79,16 @@ export function ProjectLayout(): React.JSX.Element {
 
   return (
     <div className={styles.layout}>
-      <header ref={headerRef} className={styles.projectHeader}>
-        <div className={styles.projectIdentity}>
-          {current.project.logoUrl ? (
-            <img className={styles.projectLogo} src={current.project.logoUrl} alt="Логотип проекта" />
-          ) : (
-            <span className={styles.projectLogo}>{current.project.prefix}</span>
-          )}
-          <div>
-            <h1>{current.project.name}</h1>
-            <span>{current.project.prefix} · {current.role}</span>
-          </div>
+      {isTaskView ? (
+        <div ref={toolbarRef} className={styles.toolbar}>
+          <TaskToolbar mode={mode} />
         </div>
-        <nav className={styles.tabs}>
-          <NavLink to={`/projects/${projectId}/board`} className={({ isActive }) => (isActive ? styles.active : undefined)}>Доска</NavLink>
-          <NavLink to={`/projects/${projectId}/list`} className={({ isActive }) => (isActive ? styles.active : undefined)}>Список</NavLink>
-          <NavLink to={`/projects/${projectId}/docs`} className={({ isActive }) => (isActive ? styles.active : undefined)}>Документы</NavLink>
-          {current.role === 'owner' || current.role === 'admin' ? (
-            <NavLink to={`/projects/${projectId}/settings`} className={({ isActive }) => (isActive ? styles.active : undefined)}>Настройки</NavLink>
-          ) : null}
-        </nav>
-      </header>
+      ) : null}
 
       <div className={styles.content}>
         <Routes>
-          <Route index element={<Navigate to="board" replace />} />
+          {/* Индекс проекта открывает последний выбранный вид (доска/список). */}
+          <Route index element={<Navigate to={loadTaskView(projectId).mode} replace />} />
           <Route path="board" element={<BoardPage openTask={openTask} />} />
           <Route path="list" element={<ListPage openTask={openTask} activeTaskId={task} />} />
           <Route path="tasks/new" element={<TaskCreatePage />} />

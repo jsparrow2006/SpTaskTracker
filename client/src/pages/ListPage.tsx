@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { TaskDto } from '@sptt/shared';
+import { matchesTaskFilters } from '../lib/taskFilters';
 import { useProjectStore } from '../stores/projectStore';
+import { useTaskViewStore } from '../stores/taskViewStore';
 import styles from './ListPage.module.scss';
 
 interface ListProps {
@@ -11,15 +13,12 @@ interface ListProps {
 
 /**
  * Списочный вид. Просмотр задачи — общий дровер `TaskDetail` (рендерит
- * ProjectLayout), здесь только фильтры, таблица и кнопка создания.
+ * ProjectLayout), строка с видом/фильтрами/созданием — общая `TaskToolbar`.
  */
 export function ListPage({ openTask, activeTaskId }: ListProps): React.JSX.Element {
   const current = useProjectStore((state) => state.current);
   const tasks = useProjectStore((state) => state.tasks);
-  const [query, setQuery] = useState('');
-  const [statusId, setStatusId] = useState('');
-  const [versionId, setVersionId] = useState('');
-  const [sort, setSort] = useState<'key' | 'title' | 'updated'>('key');
+  const filters = useTaskViewStore((state) => state.filters);
   const projectId = current?.project.id ?? '';
 
   const statusName = (id: string): string => current?.statuses.find((status) => status.id === id)?.name ?? '—';
@@ -30,42 +29,17 @@ export function ListPage({ openTask, activeTaskId }: ListProps): React.JSX.Eleme
   };
 
   const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    const result = tasks.filter((task) => {
-      if (normalized && !task.title.toLowerCase().includes(normalized) && !task.key.toLowerCase().includes(normalized)) return false;
-      if (statusId && task.statusId !== statusId) return false;
-      if (versionId && (versionId === 'none' ? task.versionId !== null : task.versionId !== versionId)) return false;
-      return true;
-    });
+    const result = tasks.filter((task) => matchesTaskFilters(task, filters));
     result.sort((a, b) => {
-      if (sort === 'title') return a.title.localeCompare(b.title, 'ru');
-      if (sort === 'updated') return b.updatedAt - a.updatedAt;
+      if (filters.sort === 'title') return a.title.localeCompare(b.title, 'ru');
+      if (filters.sort === 'updated') return b.updatedAt - a.updatedAt;
       return a.number - b.number;
     });
     return result;
-  }, [query, statusId, versionId, sort, tasks]);
+  }, [tasks, filters]);
 
   return (
     <div className={styles.page}>
-      <div className={styles.toolbar}>
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск по названию или ключу…" />
-        <select value={statusId} onChange={(event) => setStatusId(event.target.value)}>
-          <option value="">Все колонки</option>
-          {current?.statuses.map((status) => <option key={status.id} value={status.id}>{status.name}</option>)}
-        </select>
-        <select value={versionId} onChange={(event) => setVersionId(event.target.value)}>
-          <option value="">Все версии</option>
-          <option value="none">Без версии</option>
-          {current?.versions.map((version) => <option key={version.id} value={version.id}>{version.name}</option>)}
-        </select>
-        <select value={sort} onChange={(event) => setSort(event.target.value as 'key' | 'title' | 'updated')}>
-          <option value="key">По номеру</option>
-          <option value="title">По названию</option>
-          <option value="updated">По обновлению</option>
-        </select>
-        <Link className={styles.create} to={`/projects/${projectId}/tasks/new?return=list`}>＋ Новая задача</Link>
-      </div>
-
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>

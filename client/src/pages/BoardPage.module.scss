@@ -3,31 +3,9 @@
 .page {
   @include column;
   gap: var(--space-3);
-  height: calc(100vh - 58px - 66px);
+  height: 100%;
   padding: var(--space-4);
   overflow: hidden;
-}
-
-.toolbar {
-  @include row;
-  justify-content: flex-end;
-}
-
-.create {
-  @include row;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-4);
-  background: var(--accent);
-  border-radius: var(--radius-sm);
-  color: #fff;
-  font-size: var(--text-sm);
-  font-weight: 600;
-
-  &:hover {
-    background: var(--accent-hover);
-    color: #fff;
-    text-decoration: none;
-  }
 }
 
 .error {
