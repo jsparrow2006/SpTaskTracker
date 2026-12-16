@@ -1,0 +1,114 @@
+@use '../../styles/mixins' as *;
+
+.page {
+  @include flex-center;
+  min-height: 100%;
+  padding: var(--space-5);
+  background:
+    radial-gradient(1000px 500px at 20% -10%, rgba(79, 140, 255, 0.12), transparent 60%),
+    radial-gradient(800px 400px at 100% 100%, rgba(168, 85, 247, 0.08), transparent 60%),
+    var(--bg);
+}
+
+.card {
+  @include column;
+  width: 100%;
+  max-width: 400px;
+  padding: var(--space-6);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.brand {
+  @include row;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+
+  h1 {
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+}
+
+.logo {
+  @include flex-center;
+  width: 40px;
+  height: 40px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(79, 140, 255, 0.35);
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.field {
+  @include column;
+  gap: var(--space-1);
+
+  > span:first-child {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  input {
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+
+    &:focus {
+      @include focus-ring;
+      border-color: var(--accent);
+    }
+  }
+}
+
+// Ошибка валидации конкретного поля: подсвечиваем инпут. Селектор с типом,
+// чтобы перебить вложенное правило `.field input` той же специфичностью,
+// но более поздним порядком.
+input.invalid,
+input.invalid:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--danger-soft);
+}
+
+.error {
+  padding: var(--space-2) var(--space-3);
+  background: var(--danger-soft);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: var(--radius-sm);
+  color: #fca5a5;
+  font-size: var(--text-sm);
+}
+
+.submit {
+  @include flex-center;
+  min-height: 40px;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-weight: 600;
+  transition: background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+}
+
+.hint {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  text-align: center;
+}

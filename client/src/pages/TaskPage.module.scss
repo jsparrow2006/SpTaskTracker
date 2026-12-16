@@ -1,0 +1,5 @@
+@use '../styles/mixins' as *;
+
+.page {
+  padding: var(--space-5) var(--space-4);
+}

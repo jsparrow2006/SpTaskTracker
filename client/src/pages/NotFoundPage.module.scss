@@ -1,0 +1,13 @@
+@use '../styles/mixins' as *;
+
+.page {
+  @include flex-center;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 400px;
+  color: var(--text-muted);
+
+  h1 {
+    color: var(--text);
+  }
+}

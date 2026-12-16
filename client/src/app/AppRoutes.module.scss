@@ -1,0 +1,70 @@
+@use '../styles/mixins' as *;
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.header {
+  @include row;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.user {
+  @include row;
+  gap: var(--space-3);
+}
+
+.username {
+  font-weight: 500;
+}
+
+.email {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.logout {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.main {
+  @include flex-center;
+  flex: 1;
+  padding: var(--space-5);
+}
+
+.card {
+  @include column;
+  max-width: 560px;
+  padding: var(--space-6);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+
+  h1 {
+    font-size: var(--text-xl);
+  }
+
+  p {
+    color: var(--text-muted);
+  }
+}

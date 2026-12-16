@@ -1,0 +1,281 @@
+@use '../styles/mixins' as *;
+
+.page {
+  height: calc(100vh - 58px - 66px);
+  overflow: auto;
+  @include scroll-thin;
+}
+
+.listPage {
+  @include column;
+  gap: var(--space-4);
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+.listHeader {
+  @include row;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+
+  h1 {
+    font-size: var(--text-xl);
+  }
+
+  p {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+}
+
+.create {
+  @include row;
+  align-self: center;
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+
+  &:hover {
+    background: var(--accent-hover);
+    color: #fff;
+    text-decoration: none;
+  }
+}
+
+// Список документов: одна строка на документ.
+.docList {
+  @include column;
+  gap: var(--space-2);
+}
+
+.docRow {
+  @include row;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    text-decoration: none;
+
+    .docRowArrow {
+      transform: translateX(3px);
+      color: var(--accent);
+    }
+  }
+}
+
+.docRowTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docRowMeta {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.docRowArrow {
+  color: var(--text-faint);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.empty,
+.loading {
+  padding: var(--space-5);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.error {
+  color: #fca5a5;
+  font-size: var(--text-sm);
+}
+
+.docPage {
+  @include column;
+  gap: var(--space-4);
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+.docHeader {
+  @include row;
+  justify-content: space-between;
+  gap: var(--space-4);
+
+  > div:first-child {
+    @include column;
+    gap: var(--space-1);
+  }
+
+  h1 {
+    font-size: var(--text-xl);
+  }
+
+  span {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  a {
+    color: var(--accent);
+    font-size: var(--text-sm);
+  }
+}
+
+.actions {
+  @include row;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.primary {
+  padding: var(--space-2) var(--space-3);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-weight: 600;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.cancel {
+  @include row;
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+
+  &:hover {
+    color: var(--text);
+    text-decoration: none;
+  }
+}
+
+.danger {
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: var(--radius-sm);
+  color: #fca5a5;
+}
+
+.createForm {
+  @include column;
+  gap: var(--space-3);
+  max-width: 520px;
+
+  label {
+    @include column;
+    gap: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+
+    input {
+      padding: var(--space-2) var(--space-3);
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+
+      &:focus {
+        @include focus-ring;
+        border-color: var(--accent);
+      }
+    }
+  }
+}
+
+.createActions {
+  @include row;
+  gap: var(--space-2);
+}
+
+// Редактор: заголовок + общий MarkdownEditor.
+.editor {
+  @include column;
+  gap: var(--space-2);
+
+  > input {
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+}
+
+.markdown {
+  @include column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  line-height: 1.7;
+
+  :global {
+    h1,
+    h2,
+    h3 {
+      margin-top: var(--space-4);
+      margin-bottom: var(--space-2);
+    }
+
+    p,
+    ul,
+    ol {
+      margin: 0 0 var(--space-3);
+    }
+
+    code {
+      padding: 2px 5px;
+      background: var(--bg-input);
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+
+    pre {
+      padding: var(--space-3);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: var(--space-2);
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+  }
+}

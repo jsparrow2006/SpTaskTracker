@@ -1,0 +1,125 @@
+@use '../styles/mixins' as *;
+
+.page {
+  @include column;
+  gap: var(--space-5);
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+.panel {
+  @include column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+
+  h1 {
+    font-size: var(--text-xl);
+  }
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.create {
+  @include row;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+
+  input {
+    flex: 1;
+    min-width: 200px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+
+    &:focus {
+      @include focus-ring;
+      border-color: var(--accent);
+    }
+  }
+
+  button {
+    padding: var(--space-2) var(--space-4);
+    background: var(--accent);
+    border-radius: var(--radius-sm);
+    color: #fff;
+    font-weight: 600;
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+}
+
+.error {
+  color: #fca5a5;
+  font-size: var(--text-sm);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+
+.card {
+  @include row;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+}
+
+.logo {
+  @include flex-center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.cardBody {
+  @include column;
+  gap: var(--space-1);
+  min-width: 0;
+
+  strong {
+    @include truncate;
+  }
+
+  span:last-child {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+}
+
+.empty {
+  grid-column: 1 / -1;
+  padding: var(--space-5);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  text-align: center;
+}

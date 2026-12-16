@@ -1,0 +1,13 @@
+import type { FastifyInstance } from 'fastify';
+import type { Repositories } from '../server/context.js';
+import { registerProjectRoutes } from './projects.js';
+import { registerBoardRoutes } from './board.js';
+import { registerTaskRoutes } from './tasks.js';
+import { registerDocumentRoutes } from './documents.js';
+
+export function registerApiRoutes(app: FastifyInstance, repos: Repositories): void {
+  registerProjectRoutes(app, repos);
+  registerBoardRoutes(app, repos);
+  registerTaskRoutes(app, repos);
+  registerDocumentRoutes(app, repos);
+}

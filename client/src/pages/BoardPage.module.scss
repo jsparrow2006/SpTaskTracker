@@ -1,0 +1,176 @@
+@use '../styles/mixins' as *;
+
+.page {
+  @include column;
+  gap: var(--space-3);
+  height: calc(100vh - 58px - 66px);
+  padding: var(--space-4);
+  overflow: hidden;
+}
+
+.toolbar {
+  @include row;
+  justify-content: flex-end;
+}
+
+.create {
+  @include row;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+
+  &:hover {
+    background: var(--accent-hover);
+    color: #fff;
+    text-decoration: none;
+  }
+}
+
+.error {
+  color: #fca5a5;
+  font-size: var(--text-sm);
+}
+
+.board {
+  display: flex;
+  gap: var(--space-3);
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  @include scroll-thin;
+}
+
+.column {
+  @include column;
+  flex: 0 0 280px;
+  min-width: 280px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.columnOver {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.columnHeader {
+  @include row;
+  justify-content: space-between;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+
+  span {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+}
+
+.columnBody {
+  @include column;
+  gap: var(--space-2);
+  flex: 1;
+  min-height: 120px;
+  padding: var(--space-2);
+  overflow-y: auto;
+  @include scroll-thin;
+}
+
+.sortable {
+  position: relative;
+}
+
+.card {
+  @include column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: grab;
+  user-select: none;
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
+}
+
+.dragging {
+  opacity: 0.4;
+}
+
+.overlayCard {
+  width: 274px;
+  cursor: grabbing;
+  transform: rotate(1.5deg);
+  box-shadow: var(--shadow);
+
+  .card {
+    cursor: grabbing;
+    border-color: var(--accent);
+  }
+}
+
+.cardTop {
+  @include row;
+  justify-content: space-between;
+}
+
+.key {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.version {
+  padding: 1px 6px;
+  background: var(--accent-soft);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: var(--text-xs);
+}
+
+.parent {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+
+  a {
+    color: var(--accent);
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.cardMeta {
+  @include row;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.typeChip {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.emptyColumn {
+  padding: var(--space-4) var(--space-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  text-align: center;
+}

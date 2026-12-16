@@ -1,0 +1,38 @@
+import type { Db } from '../db/sqlite.js';
+import { ProjectRepository, MemberRepository } from '../db/projects.js';
+import { StatusRepository } from '../db/statuses.js';
+import { TypeRepository } from '../db/taskTypes.js';
+import { VersionRepository } from '../db/versions.js';
+import { TaskRepository } from '../db/tasks.js';
+import { DocumentRepository } from '../db/documents.js';
+import { InvitationRepository } from '../db/invitations.js';
+import { UserRepository, SessionRepository } from '../db/users.js';
+
+export interface Repositories {
+  db: Db;
+  users: UserRepository;
+  sessions: SessionRepository;
+  projects: ProjectRepository;
+  members: MemberRepository;
+  statuses: StatusRepository;
+  types: TypeRepository;
+  versions: VersionRepository;
+  tasks: TaskRepository;
+  documents: DocumentRepository;
+  invitations: InvitationRepository;
+}
+
+export function createRepositories(db: Db): Repositories {
+  const users = new UserRepository(db);
+  const sessions = new SessionRepository(db);
+  const projects = new ProjectRepository(db);
+  const members = new MemberRepository(db);
+  const statuses = new StatusRepository(db);
+  const types = new TypeRepository(db);
+  const versions = new VersionRepository(db);
+  const tasks = new TaskRepository(db, statuses, types, versions);
+  const documents = new DocumentRepository(db);
+  const invitations = new InvitationRepository(db);
+
+  return { db, users, sessions, projects, members, statuses, types, versions, tasks, documents, invitations };
+}
