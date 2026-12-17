@@ -123,7 +123,7 @@ export function TaskComments({ projectId, taskId, canComment, isModerator }: Tas
                     disabled={pending}
                     onClick={() => setAddCommentIstOpen((open) => !open)}
                 >
-                    +
+                    {addCommentIsOpen ? '×' : '+'}
                 </button>
             )}
         </div>
