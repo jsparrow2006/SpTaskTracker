@@ -152,6 +152,30 @@ export const documentPutSchema = z.object({
   version: z.number().int().positive(),
 });
 
+/**
+ * Значения фильтров пресета. ID-поля — строки: состав колонок/версий/
+ * исполнителей проверяется клиентом, сервер хранит набор как есть.
+ */
+export const taskFilterValuesSchema = z.object({
+  query: z.string().max(200).default(''),
+  statusId: z.string().max(64).default(''),
+  assigneeId: z.string().max(64).default(''),
+  versionId: z.string().max(64).default(''),
+  sort: z.enum(['key', 'title', 'updated']).default('key'),
+});
+
+export const filterPresetCreateSchema = z.object({
+  name: z.string().trim().min(1, 'Введите название пресета').max(50),
+  filters: taskFilterValuesSchema,
+});
+
+export const filterPresetPatchSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Введите название пресета').max(50).optional(),
+    filters: taskFilterValuesSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, 'Нет полей для обновления');
+
 export const MEMBER_CAPABILITY_VALUES: readonly string[] = MEMBER_DEFAULT_CAPABILITIES;
 
 export const firstIssue = (error: z.ZodError): string => error.issues[0]?.message ?? 'Некорректные данные';

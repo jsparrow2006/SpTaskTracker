@@ -1,19 +1,13 @@
-import type { TaskDto } from '@sptt/shared';
+import type { TaskDto, TaskFilterValues } from '@sptt/shared';
 
 /**
  * Общие фильтры задач для доски и списка.
  * Состояние живёт в `stores/taskViewStore` и сохраняется в localStorage
  * по проекту — фильтры и режим отображения переживают перезагрузку.
+ * Тип общий с сервером (пресеты фильтров хранятся в БД как `TaskFilterValues`).
  */
-export interface TaskFilters {
-  query: string;
-  statusId: string;
-  /** '' — все исполнители, 'none' — без исполнителя, иначе userId. */
-  assigneeId: string;
-  /** '' — все версии, 'none' — без версии, иначе versionId. */
-  versionId: string;
-  sort: 'key' | 'title' | 'updated';
-}
+export type { TaskFilterValues };
+export type TaskFilters = TaskFilterValues;
 
 export const EMPTY_TASK_FILTERS: TaskFilters = {
   query: '',
@@ -100,4 +94,15 @@ export function matchesTaskFilters(task: TaskDto, filters: TaskFilters): boolean
 /** Есть ли активные фильтры (для кнопки «Сбросить»). */
 export function hasActiveFilters(filters: TaskFilters): boolean {
   return Boolean(filters.query || filters.statusId || filters.assigneeId || filters.versionId);
+}
+
+/** Полное совпадение наборов фильтров — для подсветки активного пресета. */
+export function sameFilters(a: TaskFilters, b: TaskFilters): boolean {
+  return (
+    a.query === b.query &&
+    a.statusId === b.statusId &&
+    a.assigneeId === b.assigneeId &&
+    a.versionId === b.versionId &&
+    a.sort === b.sort
+  );
 }

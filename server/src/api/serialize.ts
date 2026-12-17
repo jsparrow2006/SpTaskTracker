@@ -2,6 +2,7 @@ import type {
   Capability,
   DocumentDto,
   DocumentListItemDto,
+  FilterPresetDto,
   MemberDto,
   ProjectDto,
   ProjectContextDto,
@@ -17,6 +18,8 @@ import type { TypeRow } from '../db/taskTypes.js';
 import type { VersionRow } from '../db/versions.js';
 import type { TaskListItem, TaskRow } from '../db/tasks.js';
 import type { DocumentListItem, DocumentRow } from '../db/documents.js';
+import type { FilterPresetRow } from '../db/filterPresets.js';
+import { parseFilters } from '../db/filterPresets.js';
 import type { MemberInfo } from '../db/projects.js';
 
 export const toStatusDto = (row: StatusRow): StatusDto => ({
@@ -136,5 +139,13 @@ export const toDocumentListItemDto = (row: DocumentListItem): DocumentListItemDt
   createdBy: row.created_by,
   updatedBy: row.updated_by,
   createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
+/** Пресет фильтров; битый JSON в колонке → значения по умолчанию. */
+export const toFilterPresetDto = (row: FilterPresetRow): FilterPresetDto => ({
+  id: row.id,
+  name: row.name,
+  filters: parseFilters(row) ?? { query: '', statusId: '', assigneeId: '', versionId: '', sort: 'key' },
   updatedAt: row.updated_at,
 });

@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { useProjectStore } from '../../stores/projectStore';
 import { useTaskViewStore } from '../../stores/taskViewStore';
 import { hasActiveFilters, type TaskViewMode } from '../../lib/taskFilters';
+import { FilterBadge, type FilterBadgeOption } from './FilterBadge';
+import { PresetsMenu } from './PresetsMenu';
 import styles from './TaskToolbar.module.scss';
 
 interface TaskToolbarProps {
@@ -10,7 +12,8 @@ interface TaskToolbarProps {
 
 /**
  * Общая строка задач для доски и списка: переключение вида (Доска/Список),
- * фильтры (поиск, колонка, исполнитель, версия) и кнопка создания.
+ * поиск и минималистичные фильтры-бэйджи (колонка, исполнитель, версия)
+ * с поиском по вариантам, пресеты фильтров и кнопка создания.
  * Фильтры живут в `taskViewStore` — общие для обоих видов и сохраняются
  * при перезагрузке страницы.
  */
@@ -20,6 +23,26 @@ export function TaskToolbar({ mode }: TaskToolbarProps): React.JSX.Element {
   const patch = useTaskViewStore((state) => state.patch);
   const reset = useTaskViewStore((state) => state.reset);
   const projectId = current?.project.id ?? '';
+
+  const statusOptions: FilterBadgeOption[] = [
+    { value: '', label: 'Все статусы' },
+    ...(current?.statuses.map((status) => ({ value: status.id, label: status.name })) ?? []),
+  ];
+  const assigneeOptions: FilterBadgeOption[] = [
+    { value: '', label: 'Все исполнители' },
+    { value: 'none', label: 'Без исполнителя' },
+    ...(current?.members.map((member) => ({ value: member.userId, label: `@${member.username}` })) ?? []),
+  ];
+  const versionOptions: FilterBadgeOption[] = [
+    { value: '', label: 'Все версии' },
+    { value: 'none', label: 'Без версии' },
+    ...(current?.versions.map((version) => ({ value: version.id, label: version.name })) ?? []),
+  ];
+  const sortOptions: FilterBadgeOption[] = [
+    { value: 'key', label: 'По номеру' },
+    { value: 'title', label: 'По названию' },
+    { value: 'updated', label: 'По обновлению' },
+  ];
 
   return (
     <div className={styles.toolbar}>
@@ -47,55 +70,43 @@ export function TaskToolbar({ mode }: TaskToolbarProps): React.JSX.Element {
         onChange={(event) => patch({ query: event.target.value })}
       />
 
-      <select
-        className={styles.select}
+      <PresetsMenu />
+
+      <FilterBadge
+        className={styles.filter}
+        label="Колонка"
         value={filters.statusId}
-        aria-label="Фильтр по колонке"
-        onChange={(event) => patch({ statusId: event.target.value })}
-      >
-        <option value="">Все колонки</option>
-        {current?.statuses.map((status) => (
-          <option key={status.id} value={status.id}>{status.name}</option>
-        ))}
-      </select>
+        options={statusOptions}
+        searchable
+        onChange={(statusId) => patch({ statusId })}
+      />
 
-      <select
-        className={styles.select}
+      <FilterBadge
+        className={styles.filter}
+        label="Исполнитель"
         value={filters.assigneeId}
-        aria-label="Фильтр по исполнителю"
-        onChange={(event) => patch({ assigneeId: event.target.value })}
-      >
-        <option value="">Все исполнители</option>
-        <option value="none">Без исполнителя</option>
-        {current?.members.map((member) => (
-          <option key={member.userId} value={member.userId}>@{member.username}</option>
-        ))}
-      </select>
+        options={assigneeOptions}
+        searchable
+        onChange={(assigneeId) => patch({ assigneeId })}
+      />
 
-      <select
-        className={styles.select}
+      <FilterBadge
+        className={styles.filter}
+        label="Версия"
         value={filters.versionId}
-        aria-label="Фильтр по версии"
-        onChange={(event) => patch({ versionId: event.target.value })}
-      >
-        <option value="">Все версии</option>
-        <option value="none">Без версии</option>
-        {current?.versions.map((version) => (
-          <option key={version.id} value={version.id}>{version.name}</option>
-        ))}
-      </select>
+        options={versionOptions}
+        searchable
+        onChange={(versionId) => patch({ versionId })}
+      />
 
       {mode === 'list' ? (
-        <select
-          className={styles.select}
+        <FilterBadge
+          className={styles.filter}
+          label="Сортировка"
           value={filters.sort}
-          aria-label="Сортировка"
-          onChange={(event) => patch({ sort: event.target.value as 'key' | 'title' | 'updated' })}
-        >
-          <option value="key">По номеру</option>
-          <option value="title">По названию</option>
-          <option value="updated">По обновлению</option>
-        </select>
+          options={sortOptions}
+          onChange={(sort) => patch({ sort: sort as 'key' | 'title' | 'updated' })}
+        />
       ) : null}
 
       {hasActiveFilters(filters) ? (

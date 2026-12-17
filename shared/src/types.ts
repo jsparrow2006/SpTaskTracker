@@ -143,3 +143,24 @@ export interface ProjectFileDto {
   /** true — файл явно прикреплён через блок «Файлы» (можно открепить). */
   attached: boolean;
 }
+
+/**
+ * Значения фильтров задач (доска/список). Поля со ссылками (`statusId`,
+ * `assigneeId`, `versionId`) содержат ID конкретного проекта; `''` — «все»,
+ * `'none'` — «без значения» для исполнителя/версии.
+ */
+export interface TaskFilterValues {
+  query: string;
+  statusId: string;
+  assigneeId: string;
+  versionId: string;
+  sort: 'key' | 'title' | 'updated';
+}
+
+/** Сохранённый пользователем пресет фильтров задач проекта. */
+export interface FilterPresetDto {
+  id: string;
+  name: string;
+  filters: TaskFilterValues;
+  updatedAt: number;
+}

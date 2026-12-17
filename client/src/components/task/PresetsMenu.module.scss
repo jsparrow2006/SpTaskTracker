@@ -1,0 +1,184 @@
+@use '../../styles/mixins' as *;
+
+.root {
+  position: relative;
+}
+
+.trigger,
+.triggerActive {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 170px;
+  padding: 3px var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-input);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  // Имя активного пресета не раздувает кнопку.
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trigger {
+  color: var(--text-muted);
+}
+
+.triggerActive {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  min-width: 230px;
+  max-width: 300px;
+  padding: var(--space-1);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.hint {
+  padding: 3px var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: 4px;
+
+  &:hover,
+  &:focus-within {
+    background: var(--bg-hover);
+  }
+}
+
+.item,
+.itemActive {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item {
+  color: var(--text);
+}
+
+.itemActive {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding-right: var(--space-1);
+}
+
+.iconButton {
+  padding: 2px var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+.renameInput {
+  flex: 1;
+  min-width: 0;
+  margin: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg-input);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: var(--text-sm);
+
+  &:focus {
+    @include focus-ring;
+    outline: none;
+  }
+}
+
+.divider {
+  height: 1px;
+  margin: var(--space-2) 0;
+  background: var(--border);
+}
+
+.saveRow {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.saveInput {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-sm);
+
+  &:focus {
+    @include focus-ring;
+    border-color: var(--accent);
+    outline: none;
+  }
+}
+
+.saveButton {
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--text-sm);
+
+  &:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

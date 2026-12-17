@@ -583,3 +583,150 @@ describe('project files API', () => {
     expect(missing.statusCode).toBe(404);
   });
 });
+
+describe('filter presets API', () => {
+  let ctx: Ctx;
+
+  const filters = { query: 'баг', statusId: 'st-1', assigneeId: 'none', versionId: '', sort: 'updated' as const };
+
+  beforeEach(async () => {
+    const built = await buildApp({ dbPath: ':memory:' });
+    const app = built.app;
+    const owner = await createSession(app, built, 'owner@example.com', 'owner');
+    const project = await app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      cookies: { sptt_sid: owner.cookie },
+      payload: { name: 'Tracker', prefix: 'spt' },
+    });
+    if (project.statusCode !== 201) throw new Error(project.body);
+    ctx = { built, app, cookies: { sptt_sid: owner.cookie }, userId: owner.userId, projectId: project.json().project.id };
+  });
+
+  afterEach(async () => {
+    await ctx.app.close();
+    ctx.built.db.close();
+  });
+
+  it('creates, lists, renames and deletes a preset', async () => {
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/filter-presets`,
+      cookies: ctx.cookies,
+      payload: { name: 'Мои баги', filters },
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    expect(created.json().preset.filters).toEqual(filters);
+
+    const list = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/filter-presets`,
+      cookies: ctx.cookies,
+    });
+    expect(list.json().presets).toHaveLength(1);
+    expect(list.json().presets[0].name).toBe('Мои баги');
+
+    const renamed = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${ctx.projectId}/filter-presets/${created.json().preset.id}`,
+      cookies: ctx.cookies,
+      payload: { name: 'Баги спринта', filters: { ...filters, query: '' } },
+    });
+    expect(renamed.statusCode).toBe(200);
+    expect(renamed.json().preset.name).toBe('Баги спринта');
+    expect(renamed.json().preset.filters.query).toBe('');
+
+    const removed = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/api/projects/${ctx.projectId}/filter-presets/${created.json().preset.id}`,
+      cookies: ctx.cookies,
+    });
+    expect(removed.statusCode).toBe(200);
+
+    const after = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/filter-presets`,
+      cookies: ctx.cookies,
+    });
+    expect(after.json().presets).toHaveLength(0);
+  });
+
+  it('rejects duplicate preset names for the same user', async () => {
+    const payload = { name: 'Дубль', filters };
+    const first = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/filter-presets`,
+      cookies: ctx.cookies,
+      payload,
+    });
+    expect(first.statusCode).toBe(201);
+
+    const second = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/filter-presets`,
+      cookies: ctx.cookies,
+      payload,
+    });
+    expect(second.statusCode).toBe(409);
+
+    const emptyName = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/filter-presets`,
+      cookies: ctx.cookies,
+      payload: { name: '  ', filters },
+    });
+    expect(emptyName.statusCode).toBe(400);
+  });
+
+  it('keeps presets per user: members do not see foreign presets', async () => {
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/filter-presets`,
+      cookies: ctx.cookies,
+      payload: { name: 'Личный', filters },
+    });
+    expect(created.statusCode).toBe(201);
+    const presetId = created.json().preset.id;
+
+    const member = await createSession(ctx.app, ctx.built, 'member@example.com', 'member');
+    const added = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/members`,
+      cookies: ctx.cookies,
+      payload: { login: 'member@example.com', role: 'member' },
+    });
+    expect(added.statusCode).toBe(201);
+
+    // Участник видит только свои пресеты и может создать одноимённый.
+    const memberList = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/filter-presets`,
+      cookies: { sptt_sid: member.cookie },
+    });
+    expect(memberList.json().presets).toHaveLength(0);
+
+    const memberCreate = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/filter-presets`,
+      cookies: { sptt_sid: member.cookie },
+      payload: { name: 'Личный', filters },
+    });
+    expect(memberCreate.statusCode).toBe(201);
+
+    // Чужой пресет не редактируется и не удаляется.
+    const patchForeign = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${ctx.projectId}/filter-presets/${presetId}`,
+      cookies: { sptt_sid: member.cookie },
+      payload: { name: 'Взлом' },
+    });
+    expect(patchForeign.statusCode).toBe(404);
+
+    const deleteForeign = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/api/projects/${ctx.projectId}/filter-presets/${presetId}`,
+      cookies: { sptt_sid: member.cookie },
+    });
+    expect(deleteForeign.statusCode).toBe(404);
+  });
+});

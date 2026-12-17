@@ -10,6 +10,7 @@ import { FileRepository } from '../db/files.js';
 import { InvitationRepository } from '../db/invitations.js';
 import { AppInvitationRepository } from '../db/appInvitations.js';
 import { McpTokenRepository } from '../db/mcpTokens.js';
+import { FilterPresetRepository } from '../db/filterPresets.js';
 import { UserRepository, SessionRepository } from '../db/users.js';
 
 export interface Repositories {
@@ -28,6 +29,7 @@ export interface Repositories {
   invitations: InvitationRepository;
   appInvitations: AppInvitationRepository;
   mcpTokens: McpTokenRepository;
+  filterPresets: FilterPresetRepository;
 }
 
 export function createRepositories(db: Db): Repositories {
@@ -45,6 +47,7 @@ export function createRepositories(db: Db): Repositories {
   const invitations = new InvitationRepository(db);
   const appInvitations = new AppInvitationRepository(db);
   const mcpTokens = new McpTokenRepository(db);
+  const filterPresets = new FilterPresetRepository(db);
 
   return {
     db,
@@ -62,5 +65,6 @@ export function createRepositories(db: Db): Repositories {
     invitations,
     appInvitations,
     mcpTokens,
+    filterPresets,
   };
 }
