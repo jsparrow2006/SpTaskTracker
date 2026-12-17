@@ -26,6 +26,8 @@ export interface TaskListItem extends TaskRow {
   parent_number: number | null;
   parent_title: string | null;
   subtask_count: number;
+  /** Сабтаски в колонках с `is_done = 1` — прогресс родителя. */
+  done_subtask_count: number;
   document_count: number;
 }
 
@@ -65,6 +67,9 @@ export class TaskRepository {
                 p.number AS parent_number,
                 p.title AS parent_title,
                 (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id) AS subtask_count,
+                (SELECT COUNT(*) FROM tasks c
+                   JOIN task_statuses s ON s.id = c.status_id
+                  WHERE c.parent_task_id = t.id AND s.is_done = 1) AS done_subtask_count,
                 (SELECT COUNT(*) FROM task_documents td WHERE td.task_id = t.id) AS document_count
            FROM tasks t
            LEFT JOIN tasks p ON p.id = t.parent_task_id
@@ -87,6 +92,9 @@ export class TaskRepository {
                 p.number AS parent_number,
                 p.title AS parent_title,
                 (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id) AS subtask_count,
+                (SELECT COUNT(*) FROM tasks c
+                   JOIN task_statuses s ON s.id = c.status_id
+                  WHERE c.parent_task_id = t.id AND s.is_done = 1) AS done_subtask_count,
                 (SELECT COUNT(*) FROM task_documents td WHERE td.task_id = t.id) AS document_count
            FROM tasks t
            LEFT JOIN tasks p ON p.id = t.parent_task_id

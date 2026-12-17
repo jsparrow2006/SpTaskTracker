@@ -28,6 +28,13 @@
     }
   }
 
+  // Чекбокс в строке редактирования: горизонтально, а не колонкой.
+  label.check {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   button {
     align-self: flex-start;
     padding: var(--space-2) var(--space-4);
@@ -45,6 +52,29 @@
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+
+// Шапка раздела: заголовок слева, «＋ Добавить» справа.
+.sectionHeader {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+
+  h2 {
+    margin: 0;
+  }
+
+  button {
+    align-self: center;
+    flex: none;
+  }
+
+  button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
 }
 
 .rowList {
@@ -67,9 +97,79 @@
     background: transparent;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
-    color: #fca5a5;
+    color: var(--text);
     font-size: var(--text-xs);
   }
+
+  button.danger {
+    color: #fca5a5;
+  }
+
+  button.primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: #fff;
+  }
+
+  button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  input:not([type='checkbox']):not([type='color']) {
+    flex: 1 1 160px;
+    min-width: 0;
+    padding: var(--space-1) var(--space-2);
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+  }
+
+  input[type='color'] {
+    flex: none;
+    width: 36px;
+    height: 28px;
+    padding: 2px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+  }
+
+  // Ручка перетаскивания статуса.
+  .dragHandle {
+    align-self: center;
+    padding: var(--space-1);
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1;
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &[data-dragging] {
+    opacity: 0.5;
+  }
+}
+
+// Тело строки: подпись (растягивается) + действия справа.
+.rowBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.rowLabel {
+  flex: 1;
+  min-width: 0;
 }
 
 .rowActions {
@@ -157,6 +257,56 @@
   }
 }
 
+// Зона удаления проекта: отдельный блок с подтверждением вводом названия.
+.dangerZone {
+  @include column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-input);
+  border: 1px solid #7f1d1d;
+  border-radius: var(--radius-sm);
+
+  h3 {
+    font-size: var(--text-base);
+    color: #fca5a5;
+  }
+
+  p {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  button.danger {
+    background: #b91c1c;
+    border-color: transparent;
+    color: #fff;
+  }
+
+  button:not(.danger) {
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+  }
+
+  button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+.dangerConfirm {
+  @include column;
+  gap: var(--space-2);
+
+  input {
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+  }
+}
+
 // Мобилка: карточки и формы во всю ширину, кнопки строк — на всю строку.
 @media (max-width: 760px) {
   .section {
@@ -177,9 +327,35 @@
       min-width: 0;
     }
 
-    button {
+    .rowBody {
+      flex: 1 1 100%;
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-2);
+
+      input:not([type='checkbox']):not([type='color']) {
+        flex: none;
+        width: 100%;
+      }
+
+      input[type='color'] {
+        width: 100%;
+        height: 32px;
+      }
+    }
+
+    .rowActions {
       width: 100%;
-      text-align: center;
+
+      button {
+        flex: 1;
+        width: auto;
+        text-align: center;
+      }
+    }
+
+    .dragHandle {
+      align-self: flex-start;
     }
   }
 

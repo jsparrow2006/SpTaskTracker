@@ -83,18 +83,12 @@ export function toProjectContext(
   };
 }
 
-export interface TaskDtoOptions {
-  doneStatusIds?: ReadonlySet<string>;
-}
-
 export function toTaskDto(
   row: TaskRow | TaskListItem,
   prefix: string,
   assigneeUsername: string | null = null,
-  options: TaskDtoOptions = {},
 ): TaskDto {
   const item = row as Partial<TaskListItem>;
-  const done = options.doneStatusIds?.has(row.status_id) ?? false;
   return {
     id: row.id,
     projectId: row.project_id,
@@ -112,7 +106,9 @@ export function toTaskDto(
     assigneeUsername,
     position: row.position,
     subtaskCount: item.subtask_count ?? 0,
-    doneSubtaskCount: done ? item.subtask_count ?? 0 : 0,
+    // Прогресс считается по статусам самих сабтасок (сколько из них в колонках
+    // с is_done = 1), а не по статусу родителя.
+    doneSubtaskCount: item.done_subtask_count ?? 0,
     documentCount: item.document_count ?? 0,
     createdBy: row.created_by,
     createdAt: row.created_at,

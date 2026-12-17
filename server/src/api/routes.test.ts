@@ -119,6 +119,16 @@ describe('project API', () => {
     });
     expect(move.statusCode).toBe(200);
     expect(move.json().task.statusId).toBe(statuses[3].id);
+
+    // Прогресс родителя — по статусам сабтасок: сабтаска в Done → 1/1,
+    // даже когда сам родитель остался в колонке Open.
+    const parentView = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/tasks/${parent.id}`,
+      cookies: ctx.cookies,
+    });
+    expect(parentView.json().task.subtaskCount).toBe(1);
+    expect(parentView.json().task.doneSubtaskCount).toBe(1);
   });
 
   it('enforces member grants for deletion', async () => {

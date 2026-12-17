@@ -20,6 +20,8 @@ interface ProjectState {
   loadProject: (projectId: string) => Promise<void>;
   loadTasks: (projectId: string) => Promise<void>;
   saveContext: (projectId: string, context: ProjectContextDto) => void;
+  /** Удалить проект и обнулить контекст, чтобы шапка не вела на удалённый проект. */
+  removeProject: (projectId: string) => Promise<void>;
   reset: () => void;
 }
 
@@ -61,6 +63,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   saveContext: (projectId, context) => {
     if (get().current?.project.id === projectId) set({ current: context });
+  },
+
+  removeProject: async (projectId) => {
+    await api.delete(`/api/projects/${projectId}`);
+    set({ current: null, tasks: [] });
+    await get().loadProjects();
   },
 
   reset: () => set({ projects: [], current: null, tasks: [], loading: false, error: null }),

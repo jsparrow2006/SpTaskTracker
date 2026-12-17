@@ -24,8 +24,7 @@ function taskDto(
   const prefix = repos.projects.findById(projectId)?.prefix ?? 'TASK';
   const list = repos.tasks.listForProject(projectId).find((item) => item.id === taskId);
   const assignee = row.assignee_id ? repos.users.findById(row.assignee_id) : undefined;
-  const doneStatusIds = new Set(repos.statuses.list(projectId).filter((status) => status.is_done === 1).map((status) => status.id));
-  return toTaskDto(list ?? row, prefix, assignee?.username ?? null, { doneStatusIds });
+  return toTaskDto(list ?? row, prefix, assignee?.username ?? null);
 }
 
 export function registerTaskRoutes(app: FastifyInstance, repos: Repositories): void {
@@ -37,12 +36,11 @@ export function registerTaskRoutes(app: FastifyInstance, repos: Repositories): v
     requireProjectAccess(repos.db, projectId, userId);
 
     const prefix = projects.findById(projectId)?.prefix ?? 'TASK';
-    const doneStatusIds = new Set(repos.statuses.list(projectId).filter((status) => status.is_done === 1).map((status) => status.id));
     const usernames = new Map(repos.members.list(projectId).map((member) => [member.userId, member.username]));
     const rows = tasks.listForProject(projectId);
     return reply.send({
       tasks: rows.map((row) =>
-        toTaskDto(row, prefix, row.assignee_id ? usernames.get(row.assignee_id) ?? null : null, { doneStatusIds }),
+        toTaskDto(row, prefix, row.assignee_id ? usernames.get(row.assignee_id) ?? null : null),
       ),
     });
   });
@@ -111,10 +109,9 @@ export function registerTaskRoutes(app: FastifyInstance, repos: Repositories): v
     const task = tasks.move(projectId, taskId, parsed.data);
     if (!task) throw notFound('Задача не найдена');
     const prefix = projects.findById(projectId)?.prefix ?? 'TASK';
-    const doneStatusIds = new Set(repos.statuses.list(projectId).filter((status) => status.is_done === 1).map((status) => status.id));
     return reply.send({
       task: taskDto(repos, projectId, taskId),
-      tasks: tasks.listForProject(projectId).map((row) => toTaskDto(row, prefix, null, { doneStatusIds })),
+      tasks: tasks.listForProject(projectId).map((row) => toTaskDto(row, prefix, null)),
     });
   });
 

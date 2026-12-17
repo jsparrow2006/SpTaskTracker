@@ -146,6 +146,33 @@ describe('domain repositories', () => {
     const items = ctx.tasks.listForProject(ctx.projectId);
     const parentItem = items.find((item) => item.id === parent.id);
     expect(parentItem?.subtask_count).toBe(1);
+    expect(parentItem?.done_subtask_count).toBe(0);
+  });
+
+  it('counts parent progress by the subtasks own statuses, not the parent status', () => {
+    const parent = ctx.tasks.create({
+      projectId: ctx.projectId,
+      title: 'Родитель',
+      statusId: ctx.statuses.list(ctx.projectId)[0]?.id,
+      createdBy: ctx.ownerId,
+    });
+    const subtask = ctx.tasks.create({
+      projectId: ctx.projectId,
+      title: 'Сабтаска',
+      parentId: parent.id,
+      createdBy: ctx.ownerId,
+    });
+    const doneStatus = ctx.statuses.list(ctx.projectId).find((status) => status.is_done === 1);
+    expect(doneStatus).toBeDefined();
+
+    const before = ctx.tasks.listForProject(ctx.projectId).find((item) => item.id === parent.id);
+    expect(before?.subtask_count).toBe(1);
+    expect(before?.done_subtask_count).toBe(0);
+
+    // Родитель остаётся в работе, а сабтаска в финальной колонке → прогресс 1/1.
+    ctx.tasks.move(ctx.projectId, subtask.id, { statusId: doneStatus!.id, index: 0 });
+    const after = ctx.tasks.listForProject(ctx.projectId).find((item) => item.id === parent.id);
+    expect(after?.done_subtask_count).toBe(1);
   });
 
   it('refuses a subtask under another subtask', () => {

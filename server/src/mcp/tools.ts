@@ -43,25 +43,21 @@ function parse<T>(schema: { safeParse: (value: unknown) => { success: boolean; d
   return result.data;
 }
 
-/** DTO задачи с учётом завершённых колонок и имени исполнителя. */
+/** DTO задачи с именем исполнителя и прогрессом сабтасок. */
 function taskDto(repos: Repositories, projectId: string, taskId: string): unknown {
   const row = repos.tasks.findById(projectId, taskId);
   if (!row) return null;
   const prefix = repos.projects.findById(projectId)?.prefix ?? 'TASK';
   const list = repos.tasks.listForProject(projectId).find((item) => item.id === taskId);
   const assignee = row.assignee_id ? repos.users.findById(row.assignee_id) : undefined;
-  const doneIds = new Set(repos.statuses.list(projectId).filter((s) => s.is_done === 1).map((s) => s.id));
-  return toTaskDto(list ?? row, prefix, assignee?.username ?? null, { doneStatusIds: doneIds });
+  return toTaskDto(list ?? row, prefix, assignee?.username ?? null);
 }
 
 function listTasks(repos: Repositories, projectId: string): unknown {
   const prefix = repos.projects.findById(projectId)?.prefix ?? 'TASK';
-  const doneIds = new Set(repos.statuses.list(projectId).filter((s) => s.is_done === 1).map((s) => s.id));
   const usernames = new Map(repos.members.list(projectId).map((m) => [m.userId, m.username]));
   return repos.tasks.listForProject(projectId).map((row) =>
-    toTaskDto(row, prefix, row.assignee_id ? usernames.get(row.assignee_id) ?? null : null, {
-      doneStatusIds: doneIds,
-    }),
+    toTaskDto(row, prefix, row.assignee_id ? usernames.get(row.assignee_id) ?? null : null),
   );
 }
 
