@@ -215,6 +215,72 @@ describe('project API', () => {
     expect(conflict.statusCode).toBe(409);
   });
 
+  it('numbers documents with docs prefix and manages sections', async () => {
+    // Префикс документации хранится в проекте и участвует в ключах.
+    const patch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${ctx.projectId}`,
+      cookies: ctx.cookies,
+      payload: { docsPrefix: 'DOCX' },
+    });
+    expect(patch.statusCode).toBe(200);
+    expect(patch.json().project.docsPrefix).toBe('DOCX');
+
+    const section = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/document-sections`,
+      cookies: ctx.cookies,
+      payload: { name: 'Руководства' },
+    });
+    expect(section.statusCode).toBe(201);
+    const sectionId = section.json().section.id;
+
+    const duplicate = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/document-sections`,
+      cookies: ctx.cookies,
+      payload: { name: 'руководства' },
+    });
+    expect(duplicate.statusCode).toBe(409);
+
+    const first = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/documents`,
+      cookies: ctx.cookies,
+      payload: { title: 'Первый', sectionId },
+    });
+    expect(first.statusCode).toBe(201);
+    expect(first.json().document.number).toBe(1);
+    expect(first.json().document.key).toBe('DOCX-1');
+    expect(first.json().document.sectionId).toBe(sectionId);
+
+    const second = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${ctx.projectId}/documents`,
+      cookies: ctx.cookies,
+      payload: { title: 'Второй' },
+    });
+    expect(second.json().document.number).toBe(2);
+    expect(second.json().document.key).toBe('DOCX-2');
+    expect(second.json().document.sectionId).toBeNull();
+
+    // Удаление раздела оставляет документы «без раздела».
+    const removed = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/api/projects/${ctx.projectId}/document-sections/${sectionId}`,
+      cookies: ctx.cookies,
+    });
+    expect(removed.statusCode).toBe(200);
+    const list = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/projects/${ctx.projectId}/documents`,
+      cookies: ctx.cookies,
+    });
+    const rows = list.json().documents as Array<{ sectionId: string | null; key: string }>;
+    expect(rows.every((row) => row.sectionId === null)).toBe(true);
+    expect(rows.map((row) => row.key).sort()).toEqual(['DOCX-1', 'DOCX-2']);
+  });
+
   it('creates and accepts invitations atomically', async () => {
     const invitation = await ctx.app.inject({
       method: 'POST',

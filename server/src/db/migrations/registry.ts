@@ -5,6 +5,7 @@ import { filesLinks } from './004_files_links.js';
 import { appSettings } from './005_app_settings.js';
 import { filterPresets } from './006_filter_presets.js';
 import { mcpTokenValue } from './007_mcp_token_value.js';
+import { documentsNumberSections } from './008_documents_number_sections.js';
 import type { Migration } from './types.js';
 
 /**
@@ -25,4 +26,5 @@ export const MIGRATIONS: readonly Migration[] = [
   appSettings,
   filterPresets,
   mcpTokenValue,
+  documentsNumberSections,
 ];

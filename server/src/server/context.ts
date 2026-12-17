@@ -5,6 +5,7 @@ import { TypeRepository } from '../db/taskTypes.js';
 import { VersionRepository } from '../db/versions.js';
 import { TaskRepository } from '../db/tasks.js';
 import { DocumentRepository } from '../db/documents.js';
+import { DocumentSectionRepository } from '../db/documentSections.js';
 import { CommentRepository } from '../db/comments.js';
 import { FileRepository } from '../db/files.js';
 import { InvitationRepository } from '../db/invitations.js';
@@ -24,6 +25,7 @@ export interface Repositories {
   versions: VersionRepository;
   tasks: TaskRepository;
   documents: DocumentRepository;
+  documentSections: DocumentSectionRepository;
   comments: CommentRepository;
   files: FileRepository;
   invitations: InvitationRepository;
@@ -42,6 +44,7 @@ export function createRepositories(db: Db): Repositories {
   const versions = new VersionRepository(db);
   const tasks = new TaskRepository(db, statuses, types, versions);
   const documents = new DocumentRepository(db);
+  const documentSections = new DocumentSectionRepository(db);
   const comments = new CommentRepository(db);
   const files = new FileRepository(db);
   const invitations = new InvitationRepository(db);
@@ -60,6 +63,7 @@ export function createRepositories(db: Db): Repositories {
     versions,
     tasks,
     documents,
+    documentSections,
     comments,
     files,
     invitations,

@@ -4,6 +4,8 @@ import styles from './ProjectForm.module.scss';
 export interface ProjectFormValues {
   name: string;
   prefix: string;
+  /** Префикс ключей документации (`DOC-3`). */
+  docsPrefix: string;
   /**
    * Логотип: `File` — загрузить, `null` — удалить существующий,
    * `undefined` — не менять.
@@ -14,6 +16,7 @@ export interface ProjectFormValues {
 interface ProjectFormProps {
   initialName?: string;
   initialPrefix?: string;
+  initialDocsPrefix?: string;
   /** Текущий логотип (показывается как превью, пока не выбран новый файл). */
   initialLogoUrl?: string | null;
   submitLabel: string;
@@ -36,6 +39,7 @@ const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp,image/svg+xml';
 export function ProjectForm({
   initialName = '',
   initialPrefix = '',
+  initialDocsPrefix = '',
   initialLogoUrl = null,
   submitLabel,
   pendingLabel = 'Сохранение…',
@@ -47,6 +51,7 @@ export function ProjectForm({
 }: ProjectFormProps): React.JSX.Element {
   const [name, setName] = useState(initialName);
   const [prefix, setPrefix] = useState(initialPrefix);
+  const [docsPrefix, setDocsPrefix] = useState(initialDocsPrefix);
   const [logoFile, setLogoFile] = useState<File | null | undefined>(undefined);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -54,8 +59,9 @@ export function ProjectForm({
   useEffect(() => {
     setName(initialName);
     setPrefix(initialPrefix);
+    setDocsPrefix(initialDocsPrefix);
     setLogoFile(undefined);
-  }, [initialName, initialPrefix]);
+  }, [initialName, initialPrefix, initialDocsPrefix]);
 
   // Локальное превью выбранного файла; освобождаем URL при замене/размонтировании.
   useEffect(() => {
@@ -80,7 +86,12 @@ export function ProjectForm({
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    void onSubmit({ name: name.trim(), prefix: prefix.trim().toUpperCase(), logoFile });
+    void onSubmit({
+      name: name.trim(),
+      prefix: prefix.trim().toUpperCase(),
+      docsPrefix: docsPrefix.trim().toUpperCase(),
+      logoFile,
+    });
   };
 
   // null — логотип помечен на удаление: превью скрываем.
@@ -122,10 +133,19 @@ export function ProjectForm({
         />
       </label>
       <label>
-        Префикс
+        Префикс задач
         <input
           value={prefix}
           onChange={(event) => setPrefix(event.target.value.toUpperCase())}
+          maxLength={10}
+          required
+        />
+      </label>
+      <label>
+        Префикс документации
+        <input
+          value={docsPrefix}
+          onChange={(event) => setDocsPrefix(event.target.value.toUpperCase())}
           maxLength={10}
           required
         />

@@ -154,7 +154,7 @@ export function TaskDetail({
           <>Загрузка…</>
         ) : editing ? (
           <>
-          <label>
+          <label className={styles.formLabel}>
             Название
             <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} />
           </label>
@@ -165,7 +165,7 @@ export function TaskDetail({
             rows={8}
             placeholder="Описание задачи в Markdown…"
           />
-          <label>
+          <label className={styles.formLabel}>
             Статус
             <select value={statusId} onChange={(event) => setStatusId(event.target.value)}>
               {current?.statuses.map((status) => (
@@ -173,7 +173,7 @@ export function TaskDetail({
               ))}
             </select>
           </label>
-          <label>
+          <label className={styles.formLabel}>
             Тип
             <select value={typeId} onChange={(event) => setTypeId(event.target.value)}>
               {current?.types.map((type) => (
@@ -181,7 +181,7 @@ export function TaskDetail({
               ))}
             </select>
           </label>
-          <label>
+          <label className={styles.formLabel}>
             Версия
             <select value={versionId} onChange={(event) => setVersionId(event.target.value)}>
               <option value="">Без версии</option>

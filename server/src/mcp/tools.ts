@@ -1,4 +1,5 @@
 import type { Repositories } from '../server/context.js';
+import { formatDocKey } from '@sptt/shared';
 import { requireProjectAccess, requireCapability } from '../access/projectAccess.js';
 import { ApiError, badRequest, notFound } from '../api/errors.js';
 import {
@@ -169,6 +170,8 @@ export const MCP_TOOLS: McpTool[] = [
         ),
         documents: documents.listForTask(taskId).map((row) => ({
           id: row.document_id,
+          number: row.number,
+          key: formatDocKey(ctx.repos.projects.findById(projectId)?.docs_prefix ?? 'DOC', row.number),
           title: row.title,
           version: row.version,
         })),
@@ -300,7 +303,8 @@ export const MCP_TOOLS: McpTool[] = [
     handler: (ctx, args) => {
       const { projectId } = args as { projectId: string };
       requireProjectAccess(ctx.repos.db, projectId, ctx.userId);
-      return ctx.repos.documents.list(projectId).map(toDocumentListItemDto);
+      const docsPrefix = ctx.repos.projects.findById(projectId)?.docs_prefix ?? 'DOC';
+      return ctx.repos.documents.list(projectId).map((row) => toDocumentListItemDto(row, docsPrefix));
     },
   },
 
@@ -317,7 +321,7 @@ export const MCP_TOOLS: McpTool[] = [
       requireProjectAccess(ctx.repos.db, projectId, ctx.userId);
       const doc = ctx.repos.documents.findById(projectId, documentId);
       if (!doc) throw notFound('Документ не найден');
-      return toDocumentDto(doc);
+      return toDocumentDto(doc, ctx.repos.projects.findById(projectId)?.docs_prefix ?? 'DOC');
     },
   },
 
@@ -339,7 +343,7 @@ export const MCP_TOOLS: McpTool[] = [
       requireCapability(access, 'doc.create');
       const data = parse(documentCreateSchema, rest);
       const doc = ctx.repos.documents.create(projectId, { ...data, createdBy: ctx.userId });
-      return toDocumentDto(doc);
+      return toDocumentDto(doc, ctx.repos.projects.findById(projectId)?.docs_prefix ?? 'DOC');
     },
   },
 
@@ -382,7 +386,7 @@ export const MCP_TOOLS: McpTool[] = [
           expectedVersion: data.version,
           updatedBy: ctx.userId,
         });
-        return toDocumentDto(doc ?? current);
+        return toDocumentDto(doc ?? current, ctx.repos.projects.findById(projectId)?.docs_prefix ?? 'DOC');
       } catch (error) {
         if (error instanceof Error && error.name === 'VersionConflictError') {
           throw badRequest('Конфликт версий: документ изменён другим пользователем');
