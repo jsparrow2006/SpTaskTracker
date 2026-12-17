@@ -127,6 +127,8 @@ export interface AppInvitationDto {
 export interface McpTokenDto {
   id: string;
   name: string;
+  /** Открытое значение для показа в настройках; NULL у токенов до миграции 007. */
+  token: string | null;
   createdAt: number;
   lastUsedAt: number | null;
 }

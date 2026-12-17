@@ -98,14 +98,14 @@ export function registerAppSettingsRoutes(app: FastifyInstance, repos: Repositor
     if (!parsed.success) return reply.code(400).send(validationPayload(parsed.error));
 
     const token = randomMcpToken();
-    const row = mcpTokens.create({ userId, name: parsed.data.name, tokenHash: hashToken(token) });
+    const row = mcpTokens.create({ userId, name: parsed.data.name, tokenHash: hashToken(token), token });
     const dto: McpTokenDto = {
       id: row.id,
       name: row.name,
+      token: row.token,
       createdAt: row.created_at,
       lastUsedAt: null,
     };
-    // Значение токена показывается один раз — в БД остаётся только хэш.
     return reply.code(201).send({ token, tokenInfo: dto });
   });
 

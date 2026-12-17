@@ -138,6 +138,41 @@
   font-size: var(--text-xs);
 }
 
+// Значение MCP-токена в строке: моноширинный блок + кнопка копирования рядом.
+.tokenValue {
+  display: block;
+  max-width: 100%;
+  padding: 2px var(--space-2);
+  overflow-x: auto;
+  background: var(--bg-input);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  @include scroll-thin;
+}
+
+.tokenMissing {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.rowActions {
+  @include row;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+// Кнопка копирования не должна быть красной, как «Отозвать» (.row button).
+.rowActions .copyButton {
+  color: var(--accent);
+
+  &:hover {
+    border-color: var(--accent);
+  }
+}
+
 .secondary {
   align-self: flex-start;
   padding: var(--space-1) var(--space-3);

@@ -184,7 +184,6 @@ function McpSection(): React.JSX.Element {
   const [tokens, setTokens] = useState<McpTokenDto[]>([]);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [newToken, setNewToken] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   const load = async (): Promise<void> => {
@@ -203,12 +202,8 @@ function McpSection(): React.JSX.Element {
   const create = async (): Promise<void> => {
     setPending(true);
     setError(null);
-    setNewToken(null);
     try {
-      const payload = await api.post<{ token: string }>('/api/settings/mcp-tokens', {
-        name: name.trim(),
-      });
-      setNewToken(payload.token);
+      await api.post('/api/settings/mcp-tokens', { name: name.trim() });
       setName('');
       await load();
       toast.success('MCP-токен создан');
@@ -216,6 +211,15 @@ function McpSection(): React.JSX.Element {
       setError(err instanceof ApiError ? err.message : 'Не удалось создать токен');
     } finally {
       setPending(false);
+    }
+  };
+
+  const copy = async (token: string): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(token);
+      toast.success('Токен скопирован');
+    } catch {
+      toast.error('Не удалось скопировать токен');
     }
   };
 
@@ -238,23 +242,6 @@ function McpSection(): React.JSX.Element {
         <code>{'Authorization: Bearer <token>'}</code>).
       </p>
 
-      {newToken ? (
-        <div className={styles.reveal}>
-          <p>Токен создан — сохраните его, значение больше не показывается:</p>
-          <code>{newToken}</code>
-          <button
-            type="button"
-            className={styles.secondary}
-            onClick={() => {
-              void navigator.clipboard.writeText(newToken ?? '');
-              toast.success('Токен скопирован');
-            }}
-          >
-            Скопировать
-          </button>
-        </div>
-      ) : null}
-
       <div className={styles.addRow}>
         <input
           value={name}
@@ -276,14 +263,33 @@ function McpSection(): React.JSX.Element {
             <div key={token.id} className={styles.row}>
               <span>
                 <strong>{token.name}</strong>
+                {token.token ? (
+                  <code className={styles.tokenValue}>{token.token}</code>
+                ) : (
+                  <span className={styles.tokenMissing}>
+                    Значение не сохранено (токен создан до обновления) — пересоздайте токен.
+                  </span>
+                )}
                 <span className={styles.meta}>
                   создан {formatDate(token.createdAt)}
                   {token.lastUsedAt ? ` · использован ${formatDate(token.lastUsedAt)}` : ' · не использовался'}
                 </span>
               </span>
-              <button type="button" onClick={() => void revoke(token.id)}>
-                Отозвать
-              </button>
+              <div className={styles.rowActions}>
+                {token.token ? (
+                  <button
+                    type="button"
+                    className={styles.copyButton}
+                    aria-label={`Скопировать токен «${token.name}»`}
+                    onClick={() => void copy(token.token!)}
+                  >
+                    ⧉
+                  </button>
+                ) : null}
+                <button type="button" onClick={() => void revoke(token.id)}>
+                  Отозвать
+                </button>
+              </div>
             </div>
           ))
         )}

@@ -7,6 +7,8 @@ export interface McpTokenRow {
   user_id: string;
   name: string;
   token_hash: string;
+  /** Открытое значение токена для отображения; NULL у токенов до миграции 007. */
+  token: string | null;
   created_at: number;
   last_used_at: number | null;
   revoked_at: number | null;
@@ -14,25 +16,27 @@ export interface McpTokenRow {
 
 /**
  * MCP-токены агентов: токен действует от имени создавшего пользователя,
- * давая его права (включая гранты). В БД хранится только SHA-256-хэш.
+ * давая его права (включая гранты). Проверка — по SHA-256-хэшу; открытое
+ * значение в колонке `token` нужно только для показа в настройках.
  */
 export class McpTokenRepository {
   constructor(private readonly db: Db) {}
 
-  create(params: { userId: string; name: string; tokenHash: string }): McpTokenRow {
+  create(params: { userId: string; name: string; tokenHash: string; token: string }): McpTokenRow {
     const row: McpTokenRow = {
       id: randomUUID(),
       user_id: params.userId,
       name: params.name,
       token_hash: params.tokenHash,
+      token: params.token,
       created_at: Date.now(),
       last_used_at: null,
       revoked_at: null,
     };
     this.db
       .prepare(
-        `INSERT INTO mcp_tokens (id, user_id, name, token_hash, created_at)
-         VALUES (@id, @user_id, @name, @token_hash, @created_at)`,
+        `INSERT INTO mcp_tokens (id, user_id, name, token_hash, token, created_at)
+         VALUES (@id, @user_id, @name, @token_hash, @token, @created_at)`,
       )
       .run(row);
     return row;
@@ -56,6 +60,7 @@ export class McpTokenRepository {
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
+      token: row.token,
       createdAt: row.created_at,
       lastUsedAt: row.last_used_at,
     }));

@@ -183,7 +183,7 @@ describe('app settings API', () => {
     expect(allowedCreate.statusCode).toBe(201);
   });
 
-  it('manages MCP tokens: create shows value once, revoke cuts access', async () => {
+  it('manages MCP tokens: list always shows value, revoke cuts access', async () => {
     const created = await ctx.app.inject({
       method: 'POST',
       url: '/api/settings/mcp-tokens',
@@ -195,10 +195,10 @@ describe('app settings API', () => {
     expect(token).toMatch(/^mcp_/);
     expect(created.json().tokenInfo.name).toBe('agent');
 
-    // Список — без значения токена.
+    // Список всегда показывает значение — для копирования в настройках.
     const list = await ctx.app.inject({ method: 'GET', url: '/api/settings/mcp-tokens', cookies: ctx.cookies });
     expect(list.json().tokens).toHaveLength(1);
-    expect(JSON.stringify(list.json())).not.toContain(token);
+    expect(JSON.stringify(list.json())).toContain(token);
 
     // Отзыв — токен перестаёт работать.
     const id = created.json().tokenInfo.id;
