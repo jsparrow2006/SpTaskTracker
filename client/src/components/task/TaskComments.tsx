@@ -33,6 +33,7 @@ interface TaskCommentsProps {
 export function TaskComments({ projectId, taskId, canComment, isModerator }: TaskCommentsProps): React.JSX.Element {
   const currentUser = useAuthStore((state) => state.user);
   const [comments, setComments] = useState<CommentDto[]>([]);
+  const [addCommentIsOpen, setAddCommentIstOpen] = useState<boolean>(false);
   const [text, setText] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
@@ -70,6 +71,7 @@ export function TaskComments({ projectId, taskId, canComment, isModerator }: Tas
       toast.error(err instanceof ApiError ? err.message : 'Не удалось отправить комментарий');
     } finally {
       setPending(false);
+      setAddCommentIstOpen(false);
     }
   };
 
@@ -110,32 +112,37 @@ export function TaskComments({ projectId, taskId, canComment, isModerator }: Tas
 
   return (
     <section className={styles.comments}>
-      <h3>Комментарии {comments.length > 0 ? <span>· {comments.length}</span> : null}</h3>
-        <button
-        type="button"
-        // onClick={() => {
-        //     setEditingId(comment.id);
-        //     setEditingText(comment.bodyMd);
-        // }}
-    >
-        Оставить комментарий
-    </button>
-
-        {canComment ? (
-            <div className={styles.form}>
-          <textarea
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              rows={3}
-              placeholder="Комментарий (Markdown поддерживается)…"
-          />
-                <button type="button" disabled={pending || !text.trim()} onClick={() => void add()}>
-                    {pending ? 'Отправка…' : 'Отправить'}
+        <div className={styles.head}>
+            <h3>Комментарии { comments.length > 0 ? <span>· {comments.length}</span> : null }</h3>
+            {canComment && (
+                <button
+                    type="button"
+                    className={styles.add}
+                    title="Прилинковать документы"
+                    aria-label="Прилинковать документы"
+                    disabled={pending}
+                    onClick={() => setAddCommentIstOpen((open) => !open)}
+                >
+                    +
                 </button>
-            </div>
-        ) : (
-            <p className={styles.muted}>Комментарии доступны участникам с правом редактирования задач.</p>
-        )}
+            )}
+        </div>
+
+        {!canComment && <p className={styles.muted}>Вы не можете оставлять комментарии.</p>}
+
+        {canComment && addCommentIsOpen && (
+              <div className={styles.form}>
+              <textarea
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  rows={3}
+                  placeholder="Комментарий (Markdown поддерживается)…"
+              />
+                    <button type="button" disabled={pending || !text.trim()} onClick={() => void add()}>
+                        {pending ? 'Отправка…' : 'Отправить'}
+                    </button>
+                </div>
+            )}
 
       {comments.length > 0 ? (
         <ul className={styles.list}>
