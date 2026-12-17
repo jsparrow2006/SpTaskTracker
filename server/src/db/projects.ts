@@ -6,10 +6,14 @@ export interface ProjectRow {
   id: string;
   name: string;
   prefix: string;
+  /** Префикс ключей документации (`DOC-3`); см. `formatDocKey`. */
+  docs_prefix: string;
   logo_file: string | null;
   logo_mime: string | null;
   logo_updated_at: number | null;
   task_counter: number;
+  /** Счётчик номеров документации (как `task_counter`). */
+  doc_counter: number;
   created_by: string;
   created_at: number;
   updated_at: number;
@@ -63,17 +67,19 @@ export class ProjectRepository {
    * Создать проект со всеми дефолтами одной транзакцией: владелец, колонки,
    * типы. Список версий остаётся пустым.
    */
-  create(params: { name: string; prefix: string; createdBy: string }): ProjectRow {
+  create(params: { name: string; prefix: string; docsPrefix?: string; createdBy: string }): ProjectRow {
     const run = this.db.transaction((): ProjectRow => {
       const now = Date.now();
       const row: ProjectRow = {
         id: randomUUID(),
         name: params.name,
         prefix: params.prefix,
+        docs_prefix: params.docsPrefix ?? 'DOC',
         logo_file: null,
         logo_mime: null,
         logo_updated_at: null,
         task_counter: 0,
+        doc_counter: 0,
         created_by: params.createdBy,
         created_at: now,
         updated_at: now,
@@ -82,8 +88,8 @@ export class ProjectRepository {
       this.db
         .prepare(
           `INSERT INTO projects
-             (id, name, prefix, task_counter, created_by, created_at, updated_at)
-           VALUES (@id, @name, @prefix, @task_counter, @created_by, @created_at, @updated_at)`,
+             (id, name, prefix, docs_prefix, task_counter, doc_counter, created_by, created_at, updated_at)
+           VALUES (@id, @name, @prefix, @docs_prefix, @task_counter, @doc_counter, @created_by, @created_at, @updated_at)`,
         )
         .run(row);
 
@@ -141,7 +147,7 @@ export class ProjectRepository {
       .all(userId) as ProjectListItem[];
   }
 
-  update(id: string, patch: { name?: string; prefix?: string }): ProjectRow | undefined {
+  update(id: string, patch: { name?: string; prefix?: string; docsPrefix?: string }): ProjectRow | undefined {
     const fields: string[] = [];
     const params: Record<string, unknown> = { id, updated_at: Date.now() };
 
@@ -152,6 +158,10 @@ export class ProjectRepository {
     if (patch.prefix !== undefined) {
       fields.push('prefix = @prefix');
       params.prefix = patch.prefix;
+    }
+    if (patch.docsPrefix !== undefined) {
+      fields.push('docs_prefix = @docs_prefix');
+      params.docs_prefix = patch.docsPrefix;
     }
     if (fields.length === 0) return this.findById(id);
 

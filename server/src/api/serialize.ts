@@ -2,6 +2,7 @@ import type {
   Capability,
   DocumentDto,
   DocumentListItemDto,
+  DocumentSectionDto,
   FilterPresetDto,
   MemberDto,
   ProjectDto,
@@ -11,13 +12,14 @@ import type {
   TaskTypeDto,
   VersionDto,
 } from '@sptt/shared';
-import { formatTaskKey } from '@sptt/shared';
+import { formatDocKey, formatTaskKey } from '@sptt/shared';
 import type { ProjectListItem, ProjectRow } from '../db/projects.js';
 import type { StatusRow } from '../db/statuses.js';
 import type { TypeRow } from '../db/taskTypes.js';
 import type { VersionRow } from '../db/versions.js';
 import type { TaskListItem, TaskRow } from '../db/tasks.js';
 import type { DocumentListItem, DocumentRow } from '../db/documents.js';
+import type { DocumentSectionListItem, DocumentSectionRow } from '../db/documentSections.js';
 import type { FilterPresetRow } from '../db/filterPresets.js';
 import { parseFilters } from '../db/filterPresets.js';
 import type { MemberInfo } from '../db/projects.js';
@@ -48,6 +50,7 @@ export const toProjectDto = (row: ProjectRow | ProjectListItem): ProjectDto => (
   id: row.id,
   name: row.name,
   prefix: row.prefix,
+  docsPrefix: row.docs_prefix,
   logoUrl: row.logo_file ? `/api/projects/${row.id}/logo?v=${row.logo_updated_at ?? 0}` : null,
   taskCount: 'task_count' in row ? row.task_count : 0,
   documentCount: 'document_count' in row ? row.document_count : 0,
@@ -119,9 +122,12 @@ export function toTaskDto(
   };
 }
 
-export const toDocumentDto = (row: DocumentRow): DocumentDto => ({
+export const toDocumentDto = (row: DocumentRow, docsPrefix: string): DocumentDto => ({
   id: row.id,
   projectId: row.project_id,
+  number: row.number,
+  key: formatDocKey(docsPrefix, row.number),
+  sectionId: row.section_id,
   title: row.title,
   contentMd: row.content_md,
   version: row.version,
@@ -131,13 +137,26 @@ export const toDocumentDto = (row: DocumentRow): DocumentDto => ({
   updatedAt: row.updated_at,
 });
 
-export const toDocumentListItemDto = (row: DocumentListItem): DocumentListItemDto => ({
+export const toDocumentListItemDto = (row: DocumentListItem, docsPrefix: string): DocumentListItemDto => ({
   id: row.id,
   projectId: row.project_id,
+  number: row.number,
+  key: formatDocKey(docsPrefix, row.number),
+  sectionId: row.section_id,
   title: row.title,
   version: row.version,
   createdBy: row.created_by,
   updatedBy: row.updated_by,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
+export const toDocumentSectionDto = (row: DocumentSectionRow | DocumentSectionListItem): DocumentSectionDto => ({
+  id: row.id,
+  projectId: row.project_id,
+  name: row.name,
+  position: row.position,
+  documentCount: 'document_count' in row ? row.document_count : 0,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });

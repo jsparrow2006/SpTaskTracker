@@ -32,3 +32,13 @@ export const PREFIX_ERROR =
 export function formatTaskKey(prefix: string, number: number): string {
   return `${prefix}-${number}`;
 }
+
+/**
+ * Отображаемый ключ документации `{DOC_PREFIX}-{NUMBER}`.
+ *
+ * Как и у задач: номер выдаётся при создании и не меняется, префикс хранится
+ * в проекте и влияет только на отображение.
+ */
+export function formatDocKey(docsPrefix: string, number: number): string {
+  return `${docsPrefix}-${number}`;
+}

@@ -6,6 +6,8 @@ export const prefixSchema = z
   .string()
   .transform((value) => normalizeProjectPrefix(value) ?? '')
   .refine((value) => value.length > 0, PREFIX_ERROR);
+/** Префикс ключей документации — тот же формат, что у префикса задач. */
+export const docsPrefixSchema = prefixSchema;
 
 export const titleSchema = z.string().trim().min(1).max(200);
 export const descriptionSchema = z.string().max(50_000);
@@ -36,11 +38,13 @@ export const registerSchema = z.object({
 export const projectCreateSchema = z.object({
   name: projectNameSchema,
   prefix: prefixSchema,
+  docsPrefix: docsPrefixSchema.optional(),
 });
 
 export const projectPatchSchema = z.object({
   name: projectNameSchema.optional(),
   prefix: prefixSchema.optional(),
+  docsPrefix: docsPrefixSchema.optional(),
 });
 
 export const invitationCreateSchema = z.object({
@@ -141,14 +145,29 @@ export const commentPatchSchema = z.object({
   bodyMd: commentBodySchema,
 });
 
+export const sectionNameSchema = z.string().trim().min(1, 'Введите название раздела').max(100);
+
+export const documentSectionCreateSchema = z.object({
+  name: sectionNameSchema,
+});
+
+export const documentSectionPatchSchema = z
+  .object({ name: sectionNameSchema.optional() })
+  .refine((value) => Object.keys(value).length > 0, 'Нет полей для обновления');
+
+/** Раздел документа: `null` — «без раздела», отсутствие поля — не менять. */
+const sectionIdSchema = z.string().uuid().nullable();
+
 export const documentCreateSchema = z.object({
   title: documentTitleSchema,
   contentMd: documentContentSchema.optional(),
+  sectionId: sectionIdSchema.optional(),
 });
 
 export const documentPutSchema = z.object({
   title: documentTitleSchema,
   contentMd: documentContentSchema,
+  sectionId: sectionIdSchema.optional(),
   version: z.number().int().positive(),
 });
 

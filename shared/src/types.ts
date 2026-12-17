@@ -12,6 +12,8 @@ export interface ProjectDto {
   id: string;
   name: string;
   prefix: string;
+  /** Префикс ключей документации (`DOC-3`); см. `formatDocKey`. */
+  docsPrefix: string;
   logoUrl: string | null;
   taskCount: number;
   documentCount: number;
@@ -90,6 +92,12 @@ export interface TaskDto {
 export interface DocumentDto {
   id: string;
   projectId: string;
+  /** Порядковый номер документации в проекте (выдаётся при создании). */
+  number: number;
+  /** Отображаемый ключ `{docsPrefix}-{number}`. */
+  key: string;
+  /** Раздел документации; `null` — без раздела. */
+  sectionId: string | null;
   title: string;
   contentMd: string;
   version: number;
@@ -102,10 +110,24 @@ export interface DocumentDto {
 export interface DocumentListItemDto {
   id: string;
   projectId: string;
+  number: number;
+  key: string;
+  sectionId: string | null;
   title: string;
   version: number;
   createdBy: string;
   updatedBy: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Раздел документации: группирует статьи на странице «Документы». */
+export interface DocumentSectionDto {
+  id: string;
+  projectId: string;
+  name: string;
+  position: number;
+  documentCount: number;
   createdAt: number;
   updatedAt: number;
 }

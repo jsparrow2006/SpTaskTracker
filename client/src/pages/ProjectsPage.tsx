@@ -33,6 +33,7 @@ export function ProjectsPage({ projects }: { projects: ProjectDto[] }): React.JS
       const payload = await api.post<{ project: ProjectDto }>('/api/projects', {
         name: values.name,
         prefix: values.prefix,
+        docsPrefix: values.docsPrefix,
       });
       // Логотип — сразу после создания; ошибка логотипа не отменяет создание.
       if (values.logoFile) {
@@ -72,7 +73,7 @@ export function ProjectsPage({ projects }: { projects: ProjectDto[] }): React.JS
             <ProjectForm
               submitLabel="Создать проект"
               pendingLabel="Создание…"
-              note="Префикс участвует в ключах задач проекта, например SPT-7. Форматы логотипа: PNG, JPEG, WebP, SVG (до 2 МБ)."
+              note="Префиксы участвуют в ключах задач и документации проекта, например SPT-7 и DOC-3. Форматы логотипа: PNG, JPEG, WebP, SVG (до 2 МБ)."
               pending={pending}
               error={error}
               onSubmit={handleCreate}

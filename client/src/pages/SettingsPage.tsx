@@ -53,10 +53,14 @@ function GeneralSection(): React.JSX.Element {
   const projectName = current?.project.name ?? '';
   const isOwner = current?.role === 'owner';
 
-  const save = async (values: { name: string; prefix: string; logoFile: File | null | undefined }): Promise<void> => {
+  const save = async (values: { name: string; prefix: string; docsPrefix: string; logoFile: File | null | undefined }): Promise<void> => {
     setPending(true);
     try {
-      await api.patch(`/api/projects/${projectId}`, { name: values.name, prefix: values.prefix });
+      await api.patch(`/api/projects/${projectId}`, {
+        name: values.name,
+        prefix: values.prefix,
+        docsPrefix: values.docsPrefix,
+      });
       // Логотип: загрузить выбранный / удалить по запросу — той же формой.
       if (values.logoFile instanceof File) {
         await putProjectLogo(projectId, values.logoFile);
@@ -91,9 +95,10 @@ function GeneralSection(): React.JSX.Element {
       <ProjectForm
         initialName={current?.project.name ?? ''}
         initialPrefix={current?.project.prefix ?? ''}
+        initialDocsPrefix={current?.project.docsPrefix ?? ''}
         initialLogoUrl={current?.project.logoUrl ?? null}
         submitLabel="Сохранить"
-        note="Смена префикса меняет только отображаемый ключ задач, например OLD-7 → NEW-7. Номера и ссылки не меняются. Форматы логотипа: PNG, JPEG, WebP, SVG (до 2 МБ)."
+        note="Смена префикса меняет только отображаемый ключ задач и документации, например OLD-7 → NEW-7. Номера и ссылки не меняются. Форматы логотипа: PNG, JPEG, WebP, SVG (до 2 МБ)."
         pending={pending}
         onSubmit={save}
       />

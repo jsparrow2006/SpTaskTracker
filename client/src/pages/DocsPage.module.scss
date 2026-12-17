@@ -47,6 +47,119 @@
   }
 }
 
+.headerActions {
+  @include row;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.secondary {
+  padding: var(--space-2) var(--space-4);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+// Поиск по названию или ключу документа.
+.search {
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+
+  &:focus {
+    @include focus-ring;
+    border-color: var(--accent);
+  }
+}
+
+// Разделы документации: заголовок + строки документов внутри.
+.docGroups {
+  @include column;
+  gap: var(--space-5);
+}
+
+.group {
+  @include column;
+  gap: var(--space-2);
+}
+
+.groupHeader {
+  @include row;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-size: var(--text-md);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+}
+
+.groupCount {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.groupActions {
+  @include row;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+.groupAction {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+}
+
+.groupActionDanger:hover {
+  color: #fca5a5;
+}
+
+// Инлайн-формы: создание/переименование раздела.
+.sectionForm,
+.renameForm {
+  @include row;
+  gap: var(--space-2);
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+
+    &:focus {
+      @include focus-ring;
+      border-color: var(--accent);
+    }
+  }
+}
+
 // Список документов: одна строка на документ.
 .docList {
   @include column;
@@ -72,6 +185,17 @@
       color: var(--accent);
     }
   }
+}
+
+.docRowKey {
+  flex-shrink: 0;
+  padding: 2px var(--space-2);
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  font-weight: 700;
 }
 
 .docRowTitle {
@@ -124,10 +248,18 @@
   > div:first-child {
     @include column;
     gap: var(--space-1);
+    min-width: 0;
   }
 
   h1 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
     font-size: var(--text-xl);
+    min-width: 0;
+
+    // Длинные названия не ломают шапку.
+    overflow-wrap: anywhere;
   }
 
   span {
@@ -139,6 +271,18 @@
     color: var(--accent);
     font-size: var(--text-sm);
   }
+}
+
+// Ключ документа рядом с названием (`DOC-3`).
+.docKey {
+  flex-shrink: 0;
+  padding: 2px var(--space-2);
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  color: var(--accent) !important;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-sm) !important;
+  font-weight: 700;
 }
 
 .actions {
@@ -181,29 +325,49 @@
   color: #fca5a5;
 }
 
+// Полная форма создания: название + раздел + Markdown-редактор.
 .createForm {
   @include column;
   gap: var(--space-3);
-  max-width: 520px;
+}
 
-  label {
-    @include column;
-    gap: var(--space-1);
-    color: var(--text-muted);
-    font-size: var(--text-sm);
+// Строка «название + раздел» в форме создания и редактирования.
+.titleRow {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+}
 
-    input {
-      padding: var(--space-2) var(--space-3);
-      background: var(--bg-input);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      color: var(--text);
+.titleInput {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 600;
 
-      &:focus {
-        @include focus-ring;
-        border-color: var(--accent);
-      }
-    }
+  &:focus {
+    @include focus-ring;
+    border-color: var(--accent);
+  }
+}
+
+.sectionSelect {
+  flex-shrink: 0;
+  max-width: 240px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-sm);
+
+  &:focus {
+    @include focus-ring;
+    border-color: var(--accent);
   }
 }
 
@@ -212,20 +376,10 @@
   gap: var(--space-2);
 }
 
-// Редактор: заголовок + общий MarkdownEditor.
+// Редактор: название + раздел + общий MarkdownEditor.
 .editor {
   @include column;
   gap: var(--space-2);
-
-  > input {
-    padding: var(--space-2) var(--space-3);
-    background: var(--bg-input);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    font-size: var(--text-lg);
-    font-weight: 600;
-  }
 }
 
 .markdown {

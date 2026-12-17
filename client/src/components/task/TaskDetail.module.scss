@@ -84,7 +84,9 @@
   overflow-y: auto;
   @include scroll-thin;
 
-  label {
+  // Стилизуются только поля формы редактирования (у label есть .formLabel):
+  // общий `label` перебивал бы строки панели прилинковки документов.
+  label.formLabel {
     @include column;
     gap: var(--space-1);
     color: var(--text-muted);

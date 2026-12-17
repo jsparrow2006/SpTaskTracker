@@ -117,8 +117,8 @@ export function TaskComments({ projectId, taskId, canComment, isModerator }: Tas
                 <button
                     type="button"
                     className={styles.add}
-                    title="Прилинковать документы"
-                    aria-label="Прилинковать документы"
+                    title={addCommentIsOpen ? 'Закрыть форму' : 'Добавить комментарий'}
+                    aria-label={addCommentIsOpen ? 'Закрыть форму комментария' : 'Добавить комментарий'}
                     disabled={pending}
                     onClick={() => setAddCommentIstOpen((open) => !open)}
                 >

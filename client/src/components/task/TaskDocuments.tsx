@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DocumentListItemDto } from '@sptt/shared';
 import { api, ApiError } from '../../lib/api';
@@ -7,6 +7,8 @@ import styles from './TaskDocuments.module.scss';
 
 interface AttachedDocDto {
   id: string;
+  number: number;
+  key: string;
   title: string;
   version: number;
   attachedAt: number;
@@ -20,14 +22,15 @@ interface TaskDocumentsProps {
 
 /**
  * Блок «Документы» в задаче: прилинкованные статьи проекта со ссылками на их
- * страницы. Кнопка «+» у заголовка открывает панель мультивыбора — можно
- * прилинковать несколько документов за раз; у строки — открепление
- * (право `doc.attach`).
+ * страницы. Кнопка «+» у заголовка открывает панель мультивыбора с поиском по
+ * названию/ключу — можно прилинковать несколько документов за раз; у строки —
+ * открепление (право `doc.attach`).
  */
 export function TaskDocuments({ projectId, taskId, canAttach }: TaskDocumentsProps): React.JSX.Element {
   const [attached, setAttached] = useState<AttachedDocDto[]>([]);
   const [available, setAvailable] = useState<DocumentListItemDto[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(false);
 
@@ -46,6 +49,7 @@ export function TaskDocuments({ projectId, taskId, canAttach }: TaskDocumentsPro
 
   useEffect(() => {
     setPickerOpen(false);
+    setQuery('');
     setSelected(new Set());
     void load();
     // Блок перезагружается при открытии другой задачи.
@@ -63,6 +67,7 @@ export function TaskDocuments({ projectId, taskId, canAttach }: TaskDocumentsPro
       }
       toast.success(`Прилинковано документов: ${selected.size}`);
       setPickerOpen(false);
+      setQuery('');
       setSelected(new Set());
       await load();
     } catch (err) {
@@ -94,13 +99,24 @@ export function TaskDocuments({ projectId, taskId, canAttach }: TaskDocumentsPro
     });
   };
 
-  const attachable = available.filter((doc) => !attached.some((item) => item.id === doc.id));
+  const attachable = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return available
+      .filter((doc) => !attached.some((item) => item.id === doc.id))
+      .filter(
+        (doc) =>
+          !needle ||
+          doc.title.toLowerCase().includes(needle) ||
+          doc.key.toLowerCase().includes(needle),
+      )
+      .sort((a, b) => a.number - b.number);
+  }, [available, attached, query]);
 
   return (
     <section className={styles.section}>
       <div className={styles.head}>
         <h3>Документы {attached.length > 0 ? <span>· {attached.length}</span> : null}</h3>
-        {canAttach && attachable.length > 0 ? (
+        {canAttach && available.length > 0 ? (
           <button
             type="button"
             className={styles.add}
@@ -120,6 +136,7 @@ export function TaskDocuments({ projectId, taskId, canAttach }: TaskDocumentsPro
           {attached.map((doc) => (
             <li key={doc.id}>
               <Link className={styles.docLink} to={`/projects/${projectId}/docs/${doc.id}`}>
+                <span className={styles.docKey}>{doc.key}</span>
                 <span className={styles.docTitle}>{doc.title}</span>
                 <span className={styles.docVersion}>v{doc.version}</span>
               </Link>
@@ -144,18 +161,33 @@ export function TaskDocuments({ projectId, taskId, canAttach }: TaskDocumentsPro
 
       {pickerOpen ? (
         <div className={styles.picker}>
-          <p className={styles.pickerTitle}>Выберите документы для прилинковки:</p>
-          {attachable.map((doc) => (
-            <label key={doc.id} className={styles.pickerRow}>
-              <input
-                type="checkbox"
-                checked={selected.has(doc.id)}
-                onChange={() => toggle(doc.id)}
-              />
-              <span className={styles.docTitle}>{doc.title}</span>
-              <span className={styles.docVersion}>v{doc.version}</span>
-            </label>
-          ))}
+          <input
+            className={styles.pickerSearch}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Поиск по названию или ключу…"
+            aria-label="Поиск документа для прилинковки"
+            autoFocus
+          />
+          <div className={styles.pickerList}>
+            {attachable.map((doc) => (
+              <label key={doc.id} className={styles.pickerRow}>
+                <input
+                  type="checkbox"
+                  checked={selected.has(doc.id)}
+                  onChange={() => toggle(doc.id)}
+                />
+                <span className={styles.docKey}>{doc.key}</span>
+                <span className={styles.docTitle}>{doc.title}</span>
+                <span className={styles.docVersion}>v{doc.version}</span>
+              </label>
+            ))}
+            {attachable.length === 0 ? (
+              <p className={styles.muted}>
+                {query.trim() ? 'Ничего не найдено.' : 'Все документы проекта уже прилинкованы.'}
+              </p>
+            ) : null}
+          </div>
           <div className={styles.pickerActions}>
             <button
               type="button"

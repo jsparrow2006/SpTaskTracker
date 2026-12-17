@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { TaskDto } from '@sptt/shared';
+import { formatDocKey } from '@sptt/shared';
 import type { Repositories } from '../server/context.js';
 import { requireProjectAccess, requireCapability } from '../access/projectAccess.js';
 import { badRequest, notFound } from './errors.js';
@@ -74,7 +75,17 @@ export function registerTaskRoutes(app: FastifyInstance, repos: Repositories): v
     const subtasks = tasks.listSubtasks(taskId).map((row) =>
       toTaskDto(row, projects.findById(projectId)?.prefix ?? 'TASK', row.assignee_id ? repos.users.findById(row.assignee_id)?.username ?? null : null),
     );
-    const docs = documents.listForTask(taskId).map((row) => ({ id: row.document_id, title: row.title, version: row.version, attachedAt: row.attached_at }));
+    const docsPrefix = projects.findById(projectId)?.docs_prefix ?? 'DOC';
+    const docs = documents
+      .listForTask(taskId)
+      .map((row) => ({
+        id: row.document_id,
+        number: row.number,
+        key: formatDocKey(docsPrefix, row.number),
+        title: row.title,
+        version: row.version,
+        attachedAt: row.attached_at,
+      }));
     return reply.send({ task, subtasks, documents: docs });
   });
 
@@ -136,7 +147,16 @@ export function registerTaskRoutes(app: FastifyInstance, repos: Repositories): v
     if (!documents.attach(projectId, taskId, parsed.data.documentId, userId)) {
       return badRequest('Задача или документ не найдены');
     }
-    return reply.code(201).send({ documents: documents.listForTask(taskId).map((row) => ({ id: row.document_id, title: row.title, version: row.version, attachedAt: row.attached_at })) });
+    return reply.code(201).send({
+      documents: documents.listForTask(taskId).map((row) => ({
+        id: row.document_id,
+        number: row.number,
+        key: formatDocKey(projects.findById(projectId)?.docs_prefix ?? 'DOC', row.number),
+        title: row.title,
+        version: row.version,
+        attachedAt: row.attached_at,
+      })),
+    });
   });
 
   app.delete('/api/projects/:projectId/tasks/:taskId/documents/:documentId', { preHandler: app.authenticate }, async (request, reply) => {
