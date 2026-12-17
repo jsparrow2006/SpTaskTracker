@@ -1,13 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeSanitize from 'rehype-sanitize';
 import type { DocumentDto, DocumentListItemDto } from '@sptt/shared';
 import { api, ApiError } from '../lib/api';
 import { selectCan, useProjectStore } from '../stores/projectStore';
 import { toast } from '../stores/toastStore';
 import { MarkdownEditor } from '../components/md/MarkdownEditor';
+import { MarkdownView } from '../components/md/MarkdownView';
 import { FileBlock } from '../components/files/FileBlock';
 import { useProjectFiles } from '../lib/useProjectFiles';
 import styles from './DocsPage.module.scss';
@@ -258,9 +256,7 @@ function DocView(): React.JSX.Element {
         </div>
       ) : (
         <div className={styles.markdown}>
-          <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
-            {document.contentMd || '_Пустой документ._'}
-          </ReactMarkdown>
+          <MarkdownView value={document.contentMd || '_Пустой документ._'} />
         </div>
       )}
     </article>

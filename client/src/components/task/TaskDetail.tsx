@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeSanitize from 'rehype-sanitize';
 import type { TaskDto } from '@sptt/shared';
 import { api, ApiError } from '../../lib/api';
 import { selectCan, useProjectStore } from '../../stores/projectStore';
 import { useAuthStore } from '../../stores/authStore';
 import { toast } from '../../stores/toastStore';
 import { MarkdownEditor } from '../md/MarkdownEditor';
+import { MarkdownView } from '../md/MarkdownView';
 import { AssigneeField } from './AssigneeField';
 import { TaskDocuments } from './TaskDocuments';
 import { TaskComments } from './TaskComments';
@@ -223,9 +221,7 @@ export function TaskDetail({
             <h3>Описание</h3>
             {task.descriptionMd ? (
               <div className={styles.markdown}>
-                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
-                  {task.descriptionMd}
-                </ReactMarkdown>
+                <MarkdownView value={task.descriptionMd} />
               </div>
             ) : (
               <p className={styles.muted}>Описание отсутствует.</p>

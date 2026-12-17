@@ -162,18 +162,18 @@
   }
 }
 
-button {
-  padding: var(--space-1) var(--space-3);
-  background: var(--accent);
-  border-radius: var(--radius-sm);
-  color: #fff;
-  font-size: var(--text-sm);
-  font-weight: 600;
-
-  &:disabled {
-    opacity: 0.6;
-  }
-}
+//button {
+//  padding: var(--space-1) var(--space-3);
+//  background: var(--accent);
+//  border-radius: var(--radius-sm);
+//  color: #fff;
+//  font-size: var(--text-sm);
+//  font-weight: 600;
+//
+//  &:disabled {
+//    opacity: 0.6;
+//  }
+//}
 
 .add {
   width: 24px;
@@ -217,7 +217,9 @@ button {
     }
   }
 
-  button {
+  // Только кнопка отправки (прямая дочерняя): панель MarkdownEditor внутри
+  // формы не должна ловить эти стили.
+  > button {
     align-self: flex-end;
     padding: var(--space-1) var(--space-4);
     background: var(--accent);

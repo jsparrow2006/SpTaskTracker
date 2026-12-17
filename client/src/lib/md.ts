@@ -89,3 +89,105 @@ export function applyMdAction(value: string, selection: Selection, action: MdAct
       return applyBlock(value, selection, action);
   }
 }
+
+// --- Размеры изображений ----------------------------------------------------
+//
+// Синтаксис: `![alt](url =Ширина)` или `![alt](url =ШиринаxВысота)`.
+// Значение — число в пикселях (`400`) или проценты (`50%`); без высоты
+// пропорции сохраняются. Стандартный парсер такую ссылку не понимает
+// (после URL нужен title в кавычках) — плагин remarkImageSize собирает
+// картинку из текстового узла, поэтому размер живёт в обычном Markdown.
+
+/** Разобранный синтаксис картинки `![alt](url =WxH "title")`. */
+export interface ImageSlice {
+  alt: string;
+  url: string;
+  /** Ширина как в синтаксисе: `400` или `50%`; без размера — `null`. */
+  width: string | null;
+  height: string | null;
+  title: string | null;
+}
+
+const IMAGE_SLICE_RE = /^!\[([^\]\n]*)\]\(\s*(\S+?)(?:\s+=(\d+%?)(?:x(\d+%?))?)?(?:\s+"([^"]*)")?\s*\)$/;
+
+export function parseImageSlice(slice: string): ImageSlice | null {
+  const match = slice.match(IMAGE_SLICE_RE);
+  if (!match) return null;
+  return {
+    alt: match[1] ?? '',
+    url: match[2] ?? '',
+    width: match[3] ?? null,
+    height: match[4] ?? null,
+    title: match[5] ?? null,
+  };
+}
+
+export function formatImageSlice(image: ImageSlice): string {
+  const size = image.width ? ` =${image.width}${image.height ? `x${image.height}` : ''}` : '';
+  const title = image.title ? ` "${image.title}"` : '';
+  return `![${image.alt}](${image.url}${size}${title})`;
+}
+
+/**
+ * Установить (`size`) или убрать (`null`) размер картинки в исходнике:
+ * диапазон должен указывать на синтаксис `![...](...)`. Возвращает новое
+ * значение или `null`, если диапазон — не картинка (править нечего).
+ */
+export function applyImageSize(
+  value: string,
+  range: Selection,
+  size: { width: string; height: string | null } | null,
+): string | null {
+  const slice = value.slice(range.start, range.end);
+  const parsed = parseImageSlice(slice);
+  if (!parsed) return null;
+  const next = formatImageSlice({ ...parsed, width: size?.width ?? null, height: size?.height ?? null });
+  return `${value.slice(0, range.start)}${next}${value.slice(range.end)}`;
+}
+
+/** Кусок текста между картинками. */
+export interface MdTextPart {
+  kind: 'text';
+  value: string;
+  start: number;
+  end: number;
+}
+
+/** Картинка с размером, найденная в текстовом узле. */
+export interface MdImagePart extends ImageSlice {
+  kind: 'image';
+  start: number;
+  end: number;
+}
+
+export type MdPart = MdTextPart | MdImagePart;
+
+// Только картинки с размером: обычные `![alt](url)` парсер собирает сам,
+// трогать их не нужно. Координаты — абсолютные (base — смещение текста).
+const IMAGE_WITH_SIZE_RE = /!\[([^\]\n]*)\]\(\s*(\S+?)\s+=(\d+%?)(?:x(\d+%?))?(?:\s+"([^"]*)")?\s*\)/g;
+
+export function splitTextWithSizes(text: string, base = 0): MdPart[] {
+  const parts: MdPart[] = [];
+  let last = 0;
+  for (const match of text.matchAll(IMAGE_WITH_SIZE_RE)) {
+    const at = match.index ?? 0;
+    if (at > last) {
+      parts.push({ kind: 'text', value: text.slice(last, at), start: base + last, end: base + at });
+    }
+    parts.push({
+      kind: 'image',
+      alt: match[1] ?? '',
+      url: match[2] ?? '',
+      width: match[3] ?? null,
+      height: match[4] ?? null,
+      title: match[5] ?? null,
+      start: base + at,
+      end: base + at + match[0].length,
+    });
+    last = at + match[0].length;
+  }
+  if (last < text.length) {
+    parts.push({ kind: 'text', value: text.slice(last), start: base + last, end: base + text.length });
+  }
+  return parts;
+}

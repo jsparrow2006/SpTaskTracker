@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeSanitize from 'rehype-sanitize';
 import { api, ApiError } from '../../lib/api';
 import { useAuthStore } from '../../stores/authStore';
 import { toast } from '../../stores/toastStore';
+import { MarkdownEditor } from '../md/MarkdownEditor';
+import { MarkdownView } from '../md/MarkdownView';
 import styles from './TaskComments.module.scss';
 
 interface CommentDto {
@@ -132,9 +131,9 @@ export function TaskComments({ projectId, taskId, canComment, isModerator }: Tas
 
         {canComment && addCommentIsOpen && (
               <div className={styles.form}>
-              <textarea
+              <MarkdownEditor
                   value={text}
-                  onChange={(event) => setText(event.target.value)}
+                  onChange={setText}
                   rows={3}
                   placeholder="Комментарий (Markdown поддерживается)…"
               />
@@ -172,9 +171,9 @@ export function TaskComments({ projectId, taskId, canComment, isModerator }: Tas
 
               {editingId === comment.id ? (
                 <div className={styles.editForm}>
-                  <textarea
+                  <MarkdownEditor
                     value={editingText}
-                    onChange={(event) => setEditingText(event.target.value)}
+                    onChange={setEditingText}
                     rows={4}
                     autoFocus
                   />
@@ -189,9 +188,7 @@ export function TaskComments({ projectId, taskId, canComment, isModerator }: Tas
                 </div>
               ) : (
                 <div className={styles.body}>
-                  <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
-                    {comment.bodyMd}
-                  </ReactMarkdown>
+                  <MarkdownView value={comment.bodyMd} />
                 </div>
               )}
             </li>

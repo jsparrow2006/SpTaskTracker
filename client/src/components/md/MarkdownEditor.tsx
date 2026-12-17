@@ -1,11 +1,9 @@
 import { useRef, useState, type DragEvent, type KeyboardEvent, type ClipboardEvent } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeSanitize from 'rehype-sanitize';
 import { MD_ACTIONS, applyMdAction, type MdActionName } from '../../lib/md';
 import { ApiError, uploadFile } from '../../lib/api';
 import { useProjectStore } from '../../stores/projectStore';
 import { toast } from '../../stores/toastStore';
+import { MarkdownView } from './MarkdownView';
 import styles from './MarkdownEditor.module.scss';
 
 interface MarkdownEditorProps {
@@ -37,6 +35,9 @@ function isImageFile(file: File): boolean {
  * Markdown-редактор с панелью форматирования, переключателем
  * «Редактировать / Превью» и загрузкой вложений: картинки и файлы можно
  * вставить кнопкой, из буфера обмена (Ctrl+V) или перетащить на редактор.
+ *
+ * Превью — просмотр: клик по картинке (в режиме правки) открывает рамку
+ * с угловыми ручками для масштабирования (MarkdownView).
  */
 export function MarkdownEditor({
   value,
@@ -208,9 +209,11 @@ export function MarkdownEditor({
 
       {preview ? (
         <div className={styles.preview}>
-          <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
-            {value || '_Пусто._'}
-          </ReactMarkdown>
+          {value ? (
+            <MarkdownView value={value} interactive onChange={onChange} />
+          ) : (
+            '_Пусто._'
+          )}
         </div>
       ) : (
         <textarea
